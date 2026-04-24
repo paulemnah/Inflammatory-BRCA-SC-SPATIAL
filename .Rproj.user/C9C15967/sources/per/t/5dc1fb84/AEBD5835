@@ -1,0 +1,26 @@
+{
+    "id": "AEBD5835",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/IBC_paper/paper_src/240510_xenium_analysis.Rmd",
+    "project_path": "240510_xenium_analysis.Rmd",
+    "type": "r_markdown",
+    "hash": "3320452238",
+    "contents": "",
+    "dirty": false,
+    "created": 1715346172755.0,
+    "source_on_save": false,
+    "relative_order": 4,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "12,37",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1715354460,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1715354460655,
+    "read_only": false,
+    "read_only_alternatives": []
+}

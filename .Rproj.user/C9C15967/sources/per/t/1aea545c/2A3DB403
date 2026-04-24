@@ -1,0 +1,26 @@
+{
+    "id": "2A3DB403",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/IBC_paper/paper_src/supporting_files/Krausgruber_et_al_receptor_ligands/240507_make_interaction_figure.R",
+    "project_path": "supporting_files/Krausgruber_et_al_receptor_ligands/240507_make_interaction_figure.R",
+    "type": "r_source",
+    "hash": "2613896166",
+    "contents": "",
+    "dirty": false,
+    "created": 1715078821122.0,
+    "source_on_save": false,
+    "relative_order": 2,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "226,18",
+        "scrollLine": "172"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1715090035,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1715090035330,
+    "read_only": false,
+    "read_only_alternatives": []
+}

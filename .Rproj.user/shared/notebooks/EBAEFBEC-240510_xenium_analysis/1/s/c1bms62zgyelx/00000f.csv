@@ -1,0 +1,527 @@
+"0","install.packages(pkgurl, repos=NULL, type=""source"")
+"
+"2","Installing package into ‘/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/00_Rlibs2/spatial’
+(as ‘lib’ is unspecified)
+"
+"2","trying URL 'https://cran.r-project.org/src/contrib/Archive/Matrix/Matrix_1.6-5.tar.gz'
+"
+"2","Content type 'application/x-gzip'"
+"2"," length 2883851 bytes (2.8 MB)
+"
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","="
+"2","
+"
+"2","downloaded 2.8 MB
+
+"
+"2","* installing *source* package ‘Matrix’ ...
+"
+"2","** package ‘Matrix’ successfully unpacked and MD5 sums checked
+"
+"2","** using staged installation
+"
+"2","** libs
+"
+"2","using C compiler: ‘gcc (GCC) 11.1.0’
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c Csparse.c -o Csparse.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c abIndex.c -o abIndex.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c attrib.c -o attrib.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c bind.c -o bind.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c chm_common.c -o chm_common.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c cholmod-etc.c -o cholmod-etc.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c coerce.c -o coerce.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c cs.c -o cs.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c cs-etc.c -o cs-etc.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c dense.c -o dense.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c determinant.c -o determinant.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c dgCMatrix.c -o dgCMatrix.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c dgeMatrix.c -o dgeMatrix.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c factorizations.c -o factorizations.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c idz.c -o idz.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c init.c -o init.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c kappa.c -o kappa.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c objects.c -o objects.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c perm.c -o perm.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c products.c -o products.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c solve.c -o solve.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c sparse.c -o sparse.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c sparseVector.c -o sparseVector.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c subscript.c -o subscript.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c utils-R.c -o utils-R.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c utils.c -o utils.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I./SuiteSparse_config -DNTIMER  -I/usr/local/include   -fvisibility=hidden -fpic  -g -O2  -c validity.c -o validity.o
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD'
+( cd Lib ; make clean )
+"
+"1","make[2]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD/Lib'
+"
+"1","make[2]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD/Lib'
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD'
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD'
+( cd Source ; make clean )
+"
+"1","make[2]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD/Source'
+"
+"1","make[2]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD/Source'
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD'
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD'
+( cd Source ; make clean )
+"
+"1","make[2]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD/Source'
+"
+"1","make[2]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD/Source'
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD'
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/SuiteSparse_config'
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/SuiteSparse_config'
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD'
+( cd Lib ; make -f ""/software/r/4.3.0/lib64/R/etc/Makeconf"" -f Makefile )
+"
+"1","make[2]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD/Lib'
+gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_aat.c -o cholmod_aat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_add.c -o cholmod_add.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_band.c -o cholmod_band.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_change_factor.c -o cholmod_change_factor.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_common.c -o cholmod_common.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_complex.c -o cholmod_complex.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_copy.c -o cholmod_copy.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_dense.c -o cholmod_dense.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_error.c -o cholmod_error.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_factor.c -o cholmod_factor.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_memory.c -o cholmod_memory.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_sparse.c -o cholmod_sparse.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_transpose.c -o cholmod_transpose.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_triplet.c -o cholmod_triplet.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Core/cholmod_version.c -o cholmod_version.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Check/cholmod_check.c -o cholmod_check.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Check/cholmod_read.c -o cholmod_read.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Check/cholmod_write.c -o cholmod_write.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_amd.c -o cholmod_amd.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_analyze.c -o cholmod_analyze.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_colamd.c -o cholmod_colamd.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_etree.c -o cholmod_etree.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_factorize.c -o cholmod_factorize.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_postorder.c -o cholmod_postorder.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_rcond.c -o cholmod_rcond.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_resymbol.c -o cholmod_resymbol.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_rowcolcounts.c -o cholmod_rowcolcounts.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_rowfac.c -o cholmod_rowfac.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_solve.c -o cholmod_solve.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Cholesky/cholmod_spsolve.c -o cholmod_spsolve.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_drop.c -o cholmod_drop.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_horzcat.c -o cholmod_horzcat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_norm.c -o cholmod_norm.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_scale.c -o cholmod_scale.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_sdmult.c -o cholmod_sdmult.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_ssmult.c -o cholmod_ssmult.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_submatrix.c -o cholmod_submatrix.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_vertcat.c -o cholmod_vertcat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../MatrixOps/cholmod_symmetry.c -o cholmod_symmetry.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Modify/cholmod_rowadd.c -o cholmod_rowadd.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Modify/cholmod_rowdel.c -o cholmod_rowdel.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Modify/cholmod_updown.c -o cholmod_updown.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Supernodal/cholmod_super_numeric.c -o cholmod_super_numeric.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Supernodal/cholmod_super_solve.c -o cholmod_super_solve.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -c ../Supernodal/cholmod_super_symbolic.c -o cholmod_super_symbolic.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_aat.c -o cholmod_l_aat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_add.c -o cholmod_l_add.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_band.c -o cholmod_l_band.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_change_factor.c -o cholmod_l_change_factor.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_common.c -o cholmod_l_common.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_complex.c -o cholmod_l_complex.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_copy.c -o cholmod_l_copy.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_dense.c -o cholmod_l_dense.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_error.c -o cholmod_l_error.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_factor.c -o cholmod_l_factor.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_memory.c -o cholmod_l_memory.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_sparse.c -o cholmod_l_sparse.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_transpose.c -o cholmod_l_transpose.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_triplet.c -o cholmod_l_triplet.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Core/cholmod_version.c -o cholmod_l_version.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Check/cholmod_check.c -o cholmod_l_check.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Check/cholmod_read.c -o cholmod_l_read.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Check/cholmod_write.c -o cholmod_l_write.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_amd.c -o cholmod_l_amd.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_analyze.c -o cholmod_l_analyze.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_colamd.c -o cholmod_l_colamd.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_etree.c -o cholmod_l_etree.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_factorize.c -o cholmod_l_factorize.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_postorder.c -o cholmod_l_postorder.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_rcond.c -o cholmod_l_rcond.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_resymbol.c -o cholmod_l_resymbol.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_rowcolcounts.c -o cholmod_l_rowcolcounts.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_rowfac.c -o cholmod_l_rowfac.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_solve.c -o cholmod_l_solve.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Cholesky/cholmod_spsolve.c -o cholmod_l_spsolve.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_drop.c -o cholmod_l_drop.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_horzcat.c -o cholmod_l_horzcat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_norm.c -o cholmod_l_norm.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_scale.c -o cholmod_l_scale.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_sdmult.c -o cholmod_l_sdmult.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_ssmult.c -o cholmod_l_ssmult.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_submatrix.c -o cholmod_l_submatrix.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_vertcat.c -o cholmod_l_vertcat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../MatrixOps/cholmod_symmetry.c -o cholmod_l_symmetry.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Modify/cholmod_rowadd.c -o cholmod_l_rowadd.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Modify/cholmod_rowdel.c -o cholmod_l_rowdel.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Modify/cholmod_updown.c -o cholmod_l_updown.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Supernodal/cholmod_super_numeric.c -o cholmod_l_super_numeric.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Supernodal/cholmod_super_solve.c -o cholmod_l_super_solve.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../../AMD/Include -I../../AMD/Source -I../../COLAMD/Include -I../Include -I../../SuiteSparse_config -DNPARTITION -DNPRINT  -I/usr/local/include    -fpic  -g -O2  -DDLONG -c  ../Supernodal/cholmod_super_symbolic.c -o cholmod_l_super_symbolic.o
+"
+"1","ar -rucs ../../CHOLMOD.a cholmod_aat.o cholmod_add.o cholmod_band.o cholmod_change_factor.o cholmod_common.o cholmod_complex.o cholmod_copy.o cholmod_dense.o cholmod_error.o cholmod_factor.o cholmod_memory.o cholmod_sparse.o cholmod_transpose.o cholmod_triplet.o cholmod_version.o cholmod_check.o cholmod_read.o cholmod_write.o cholmod_amd.o cholmod_analyze.o cholmod_colamd.o cholmod_etree.o cholmod_factorize.o cholmod_postorder.o cholmod_rcond.o cholmod_resymbol.o cholmod_rowcolcounts.o cholmod_rowfac.o cholmod_solve.o cholmod_spsolve.o cholmod_drop.o cholmod_horzcat.o cholmod_norm.o cholmod_scale.o cholmod_sdmult.o cholmod_ssmult.o cholmod_submatrix.o cholmod_vertcat.o cholmod_symmetry.o cholmod_rowadd.o cholmod_rowdel.o cholmod_updown.o cholmod_super_numeric.o cholmod_super_solve.o cholmod_super_symbolic.o  cholmod_l_aat.o cholmod_l_add.o cholmod_l_band.o cholmod_l_change_factor.o cholmod_l_common.o cholmod_l_complex.o cholmod_l_copy.o cholmod_l_dense.o cholmod_l_error.o cholmod_l_factor.o cholmod_l_memory.o cholmod_l_sparse.o cholmod_l_transpose.o cholmod_l_triplet.o cholmod_l_version.o cholmod_l_check.o cholmod_l_read.o cholmod_l_write.o cholmod_l_amd.o cholmod_l_analyze.o cholmod_l_colamd.o cholmod_l_etree.o cholmod_l_factorize.o cholmod_l_postorder.o cholmod_l_rcond.o cholmod_l_resymbol.o cholmod_l_rowcolcounts.o cholmod_l_rowfac.o cholmod_l_solve.o cholmod_l_spsolve.o cholmod_l_drop.o cholmod_l_horzcat.o cholmod_l_norm.o cholmod_l_scale.o cholmod_l_sdmult.o cholmod_l_ssmult.o cholmod_l_submatrix.o cholmod_l_vertcat.o cholmod_l_symmetry.o cholmod_l_rowadd.o cholmod_l_rowdel.o cholmod_l_updown.o cholmod_l_super_numeric.o cholmod_l_super_solve.o cholmod_l_super_symbolic.o 
+"
+"1","make[2]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD/Lib'
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/CHOLMOD'
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD'
+( cd Source ; make -f ""/software/r/4.3.0/lib64/R/etc/Makeconf"" -f Makefile lib )
+"
+"1","make[2]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD/Source'
+gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -c colamd.c -o colamd.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c colamd.c -o colamd_l.o
+"
+"1","ar -rucs ../../COLAMD.a colamd.o colamd_l.o
+"
+"1","make[2]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD/Source'
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/COLAMD'
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD'
+( cd Source ; make -f ""/software/r/4.3.0/lib64/R/etc/Makeconf"" -f Makefile lib )
+"
+"1","make[2]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD/Source'
+gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_aat.c -o amd_i_aat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_aat.c -o amd_l_aat.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_1.c -o amd_i_1.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_1.c -o amd_l_1.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_2.c -o amd_i_2.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_2.c -o amd_l_2.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_postorder.c -o amd_i_postorder.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_postorder.c -o amd_l_postorder.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_post_tree.c -o amd_i_post_tree.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_post_tree.c -o amd_l_post_tree.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_defaults.c -o amd_i_defaults.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_defaults.c -o amd_l_defaults.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_order.c -o amd_i_order.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_order.c -o amd_l_order.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_control.c -o amd_i_control.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_control.c -o amd_l_control.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_info.c -o amd_i_info.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_info.c -o amd_l_info.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_valid.c -o amd_i_valid.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_valid.c -o amd_l_valid.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_preprocess.c -o amd_i_preprocess.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_preprocess.c -o amd_l_preprocess.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDINT -c amd_dump.c -o amd_i_dump.o
+"
+"1","gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -I../Include -I../../SuiteSparse_config  -I/usr/local/include    -fpic  -g -O2  -I../Include -DDLONG -c amd_dump.c -o amd_l_dump.o
+"
+"1","ar -rucs ../../AMD.a amd_i_aat.o amd_l_aat.o amd_i_1.o amd_l_1.o amd_i_2.o amd_l_2.o amd_i_postorder.o amd_l_postorder.o amd_i_post_tree.o amd_l_post_tree.o amd_i_defaults.o amd_l_defaults.o amd_i_order.o amd_l_order.o amd_i_control.o amd_l_control.o amd_i_info.o amd_l_info.o amd_i_valid.o amd_l_valid.o amd_i_preprocess.o amd_l_preprocess.o amd_i_dump.o amd_l_dump.o
+"
+"1","make[2]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD/Source'
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/AMD'
+"
+"1","make[1]: Entering directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/SuiteSparse_config'
+gcc -std=gnu11 -I""/software/r/4.3.0/lib64/R/include"" -DNDEBUG -DNTIMER  -I/usr/local/include    -fpic  -g -O2  -c SuiteSparse_config.c -o SuiteSparse_config.o
+"
+"1","ar -rucs ../SuiteSparse_config.a SuiteSparse_config.o
+"
+"1","make[1]: Leaving directory `/tmp/RtmpyH7A40/R.INSTALL100e041eee6a9/Matrix/src/SuiteSparse_config'
+"
+"1","gcc -std=gnu11 -shared -L/software/r/4.3.0/lib64/R/lib -L/usr/local/lib64 -o Matrix.so Csparse.o abIndex.o attrib.o bind.o chm_common.o cholmod-etc.o coerce.o cs.o cs-etc.o dense.o determinant.o dgCMatrix.o dgeMatrix.o factorizations.o idz.o init.o kappa.o objects.o perm.o products.o solve.o sparse.o sparseVector.o subscript.o utils-R.o utils.o validity.o CHOLMOD.a COLAMD.a AMD.a SuiteSparse_config.a -lopenblas -lgfortran -lm -lquadmath -L/software/r/4.3.0/lib64/R/lib -lR
+"
+"2","installing to /omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/00_Rlibs2/spatial/00LOCK-Matrix/00new/Matrix/libs
+"
+"2","** R
+"
+"2","** data
+"
+"2","** inst
+"
+"2","** byte-compile and prepare package for lazy loading
+"
+"1","Creating a generic function for ‘zapsmall’ from package ‘base’ in package ‘Matrix’
+in method for ‘coerce’ with signature ‘""matrix.csc"",""dgCMatrix""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""matrix.csr"",""dgRMatrix""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""matrix.coo"",""dgTMatrix""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""matrix.csr"",""dgCMatrix""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""matrix.coo"",""dgCMatrix""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""matrix.csc"",""CsparseMatrix""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""matrix.csc"",""RsparseMatrix""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""matrix.csc"",""TsparseMatrix""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""matrix.csr"",""CsparseMatrix""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""matrix.csr"",""RsparseMatrix""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""matrix.csr"",""TsparseMatrix""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""matrix.coo"",""CsparseMatrix""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""matrix.coo"",""RsparseMatrix""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""matrix.coo"",""TsparseMatrix""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""matrix.csc"",""sparseMatrix""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""matrix.csr"",""sparseMatrix""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""matrix.coo"",""sparseMatrix""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""matrix.csc"",""Matrix""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""matrix.csr"",""Matrix""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""matrix.coo"",""Matrix""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""dgCMatrix"",""matrix.csc""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""dgRMatrix"",""matrix.csr""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""dgTMatrix"",""matrix.coo""’: no definition for class “matrix.coo”
+in method for ‘coerce’ with signature ‘""Matrix"",""matrix.csc""’: no definition for class “matrix.csc”
+in method for ‘coerce’ with signature ‘""Matrix"",""matrix.csr""’: no definition for class “matrix.csr”
+in method for ‘coerce’ with signature ‘""Matrix"",""matrix.coo""’: no definition for class “matrix.coo”
+Creating a generic function for ‘drop’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘chol2inv’ from ‘base’ in package ‘Matrix’
+    (from the saved implicit definition)
+Creating a generic function for ‘chol2inv’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘diag’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘colSums’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘colMeans’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘rowSums’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘rowMeans’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘diag<-’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘unname’ from package ‘base’ in package ‘Matrix’
+in method for ‘coerce’ with signature ‘""graphAM"",""TsparseMatrix""’: no definition for class “graphAM”
+in method for ‘coerce’ with signature ‘""graphNEL"",""TsparseMatrix""’: no definition for class “graphNEL”
+in method for ‘coerce’ with signature ‘""graph"",""CsparseMatrix""’: no definition for class “graph”
+in method for ‘coerce’ with signature ‘""graph"",""RsparseMatrix""’: no definition for class “graph”
+in method for ‘coerce’ with signature ‘""graph"",""TsparseMatrix""’: no definition for class “graph”
+in method for ‘coerce’ with signature ‘""graph"",""sparseMatrix""’: no definition for class “graph”
+in method for ‘coerce’ with signature ‘""graph"",""Matrix""’: no definition for class “graph”
+in method for ‘coerce’ with signature ‘""TsparseMatrix"",""graphNEL""’: no definition for class “graphNEL”
+in method for ‘coerce’ with signature ‘""Matrix"",""graphNEL""’: no definition for class “graphNEL”
+in method for ‘coerce’ with signature ‘""Matrix"",""graph""’: no definition for class “graph”
+Creating a generic function for ‘norm’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘rcond’ from ‘base’ in package ‘Matrix’
+    (from the saved implicit definition)
+Creating a generic function for ‘rcond’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘cov2cor’ from package ‘stats’ in package ‘Matrix’
+Creating a generic function for ‘crossprod’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘tcrossprod’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.Q’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.R’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.X’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.coef’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.fitted’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.resid’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.qty’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘qr.qy’ from package ‘base’ in package ‘Matrix’
+Creating a generic function for ‘toeplitz’ from ‘stats’ in package ‘Matrix’
+    (from the saved implicit definition)
+Creating a generic function for ‘toeplitz’ from package ‘stats’ in package ‘Matrix’
+Creating a generic function for ‘which’ from package ‘base’ in package ‘Matrix’
+"
+"2","** help
+"
+"2","*** installing help indices
+"
+"2","** building package indices
+"
+"2","** installing vignettes
+"
+"2","** testing if installed package can be loaded from temporary location
+"
+"2","** checking absolute paths in shared objects and dynamic libraries
+"
+"2","** testing if installed package can be loaded from final location
+"
+"2","** testing if installed package keeps a record of temporary installation path
+"
+"2","* DONE (Matrix)
+"

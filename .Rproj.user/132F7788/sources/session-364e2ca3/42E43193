@@ -1,0 +1,26 @@
+{
+    "id": "42E43193",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/001_preprocessing_pipe_per_sample_for_souporcell.R",
+    "project_path": null,
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1715601746345.0,
+    "source_on_save": false,
+    "relative_order": 4,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "417,0",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1689071304,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1689071304,
+    "read_only": false,
+    "read_only_alternatives": []
+}

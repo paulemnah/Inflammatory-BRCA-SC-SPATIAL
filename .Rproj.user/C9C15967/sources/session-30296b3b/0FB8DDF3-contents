@@ -1,0 +1,1677 @@
+# IBC single-cell manuscript - figures
+
+In this RMD document, I will create all the main figure panels in a more systematic fashion. Previously, I created an outline of the figures and with it all the necessary data that will be used here.
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = F)
+
+# set output path for figures
+outpath = "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/IBC_paper/data/figures/"
+# set libraries folder
+.libPaths("../../data/00_raw/00_Rlibs2")
+
+library(tidyverse, quietly = TRUE)
+library(Seurat, quietly = TRUE)
+library(data.table, quietly = TRUE)
+library(RColorBrewer, quietly = TRUE)
+library(ggplot2, quietly = TRUE)
+library(ggpubr, quietly = TRUE)
+library(CellChat, quietly = T)
+
+```
+
+```{r 00_load_datafiles}
+
+#load data sets
+cell_color_marker = read.csv(file = '/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/230713_cell_colors_markers.csv')
+load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')
+load(file =  paste0("../data/data_objects/2_CAFs/CAFs_seurat.Rdata"))
+load(file = "../data/data_objects/3_myeloid/myeloid_seurat.Rdata")
+load(file = "../data/data_objects/4_T_NK/T_NK_seurat.Rdata")
+load(file = "../data/data_objects/5_endothelial/endothelial_seurat.Rdata")
+load(file = "../data/data_objects/6_epithelial/epithelial_seurat.Rdata")
+```
+
+# Define functions to do all the standard analyses
+
+```{r loadfunctions}
+# functions to run standard analyses are loaded from this script
+source('240502_custom_functions.R')
+```
+
+
+
+
+# Create the figures
+
+
+### 1 Overview
+```{r Overview}
+i = 1
+
+# split by bc_type
+DimPlot(SKref_IBC_balanced, group.by = "cell_type",split.by = "bc_type", cols = cell_color_marker$colour, label = F) + ggtitle(element_blank()) +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(filename = "../data/figures/1_overview/A6_overview_UMAP_split.pdf", width = 6, height = 6, dpi = 900)
+
+# not split
+DimPlot(SKref_IBC_balanced, group.by = "cell_type", cols = cell_color_marker$colour, label = F) + ggtitle(element_blank()) +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(filename = "../data/figures/1_overview/A6_overview_UMAP.pdf", width = 6, height = 6, dpi = 900)
+
+
+general_cols = data.frame(group = cell_color_marker$celltype, colour = cell_color_marker$colour)
+
+create_umaps(lineage_name = 'overview', seuratobject = SKref_IBC_balanced, subcluster_colname = 'cell_type', ccm_lineage_name = "fibroblast", custom_color_df = general_cols)
+
+ctype_props(lineage_name = "overview", seuratobject = SKref_IBC_balanced, subcluster_colname = "cell_type", cutoff = 10)
+
+```
+
+
+### 2 CAFs
+
+```{r CAFs}
+i = 2
+
+sum(table(CAFs$CAFtype.all)[c('iCAF',"mCAF","vCAF","Pericyte")])/sum(table(CAFs$CAFtype.all)) # check relative contribution of major CAF types
+
+# 1 umaps
+create_umaps(lineage_name = "CAFs", seuratobject = CAFs, subcluster_colname = 'CAFtype_major', ccm_lineage_name = "fibroblast")
+
+# 2 celltype proportions
+ctype_props(lineage_name = "CAFs", seuratobject = CAFs, subcluster_colname = "CAFtype_major", cutoff = 10)
+
+# 3 pathway activities
+pathway_activities(lineage_name = "CAFs", seuratobject = CAFs, subcluster_colname = "CAFtype_major")
+
+#4 cellchat
+ccc(lineage_name = "CAFs", seuratobject = CAFs, subcluster_colname = "CAFtype_major")
+
+# 5 gsea
+Idents(CAFs) = CAFs$CAFtype_major
+markers = FindAllMarkers(CAFs, latent.vars = "study", test.use = "MAST")
+runGSEA(lineage_name = "CAFs", seuratobject = CAFs, subcluster_colname = "CAFtype_major", markers = markers)
+
+#gsea for iCAF/myCAF difference
+imCAF = subset(CAFs, subset = CAFtype_major %in% c("iCAF", "myCAF"))
+imCAF$CAFtype_major = droplevels(imCAF$CAFtype_major)
+Idents(imCAF) = imCAF$CAFtype_major
+imMarkers = FindAllMarkers(imCAF, latent.vars = "study", test.use = "MAST")
+runGSEA(lineage_name = "CAFs", seuratobject = imCAF, subcluster_colname = "CAFtype_major", markers = imMarkers, subfoldername = "gsea_iCAF_myCAF_only", pcutoff = 0.1)
+```
+
+### 3 Myeloid
+
+```{r myeloid}
+i = 3
+
+# defining the input strings as variables is necessary to prevent a weird bug on the odcf rstudio server
+subcluster_colname = "major_myeloid"
+lineage_name = "myeloid"
+
+
+
+create_umaps(lineage_name = "myeloid", subcluster_colname = 'major_myeloid', seuratobject = myeloid)
+ctype_props(lineage_name = "myeloid", seuratobject = myeloid, subcluster_colname = 'major_myeloid', cutoff = 10)
+pathway_activities(lineage_name = "myeloid", seuratobject = myeloid, subcluster_colname = "major_myeloid")
+
+ccc(lineage_name = "myeloid", subcluster_colname = "major_myeloid", seuratobject = myeloid)
+```
+
+
+
+```{r UMAP_momac_predictions}
+myeloid$major_myeloid = myeloid$major_myeloid %>% as.factor() %>% dplyr::recode_factor(`Macrophage - 7` = "M2-like TAMs", `IL1B Monocytes - 15` = "M1-like TAMs", `Proliferating cells - 10` = 'Proliferating cells' )
+myeloid$major_myeloid = myeloid$major_myeloid %>% forcats::fct_relevel("M1-like TAMs", after = 0)
+
+p = DimPlot(myeloid, cols = "Paired", label = F, group.by = "major_myeloid")  +
+  theme(text=element_text(size=18)) +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom", 
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank()) + ggtitle(element_blank())
+p
+ggsave(plot = p,filename =  paste0(outpath,"3_myeloid/A5_major_myeloid_umap.pdf"), width = 6, height = 6, dpi = 900)
+print(p)
+```
+
+
+
+
+```{r myeloid_GSEA}
+Idents(myeloid) = myeloid$major_myeloid
+#monocyte_markers <- FindMarkers(myeloid, ident.1 = "CD16- Mono-16", ident.2 = "CD16- Mono-21", group.by = "momac_predictions")
+
+monocyte_markers <- FindMarkers(myeloid, ident.1 = "inflammatory monocytes", ident.2 = "classical monocytes", group.by = "major_myeloid")
+
+EnhancedVolcano::EnhancedVolcano(monocyte_markers, lab = rownames(monocyte_markers), x = 'avg_log2FC', y = 'p_val_adj')
+ggsave(paste0(outpath,"/3_myeloid", "/infl_monocytes_volcano.pdf"), width = 6, height = 8)
+
+
+## gsea
+library(msigdbr)
+library(DOSE)
+library(clusterProfiler)
+# create function
+create_gsea_colplot <- function(namedLFCvector, t2g, setname, samplename){
+  gse_out  <- GSEA(namedLFCvector, TERM2GENE = t2g)
+  gsea_nes <- gse_out@result %>% select(ID, NES, p.adjust) %>% slice_max(NES, n=5) %>% arrange(dplyr::desc(NES))
+  gsea_nes <- rbind(gsea_nes, gse_out@result %>% select(ID, NES, p.adjust) %>% slice_min(NES, n=5) %>% arrange(dplyr::desc(NES)))
+  gsea_nes$group <- samplename
+  gsea_bar <- ggplot(gsea_nes, aes(y = ID, x= NES, fill= -log10(p.adjust))) + 
+    geom_col() +
+    ggplot2::ggtitle(setname) +
+    scale_fill_gradient(low="blue", high="red", name = "-log10 adjusted p-value") + 
+    #geom_text(aes(label=round(NES, 2) )) +
+    theme_bw() + theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) + 
+    theme(panel.border = element_blank())+ ylab("") + xlab("") +
+    scale_y_discrete(limits = rev(gsea_nes$ID))
+  ggsave(gsea_bar, filename = paste0(outpath,"/3_myeloid", "/GSEA_", samplename, "_", setname, ".pdf"), dpi = "retina")
+  print(gsea_bar)
+}
+
+
+# setup t2g df
+h_t2g <- msigdbr(species = "Homo sapiens", category = "H") %>% 
+  dplyr::select(gs_name, gene_symbol)
+h_t2g$gs_name = gsub("HALLMARK_", "", h_t2g$gs_name)
+
+# setup GSEA input (l2fc vector)
+tmp = monocyte_markers %>% dplyr::arrange(desc(avg_log2FC)) %>% dplyr::select(avg_log2FC)
+gseaIN = tmp$avg_log2FC
+names(gseaIN) = rownames(tmp)
+
+# create gsea plot
+create_gsea_colplot(gseaIN, t2g = h_t2g, setname = "Hallmark", samplename = "inflammatory_monocytes")
+
+```
+
+```{r M1M2signatures}
+
+# M1
+m1genes = rjson::fromJSON(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/COATES_MACROPHAGE_M1_VS_M2_UP.v2023.2.Hs.json', simplify = T)
+m1genes = m1genes$COATES_MACROPHAGE_M1_VS_M2_UP$geneSymbols
+m1genes = m1genes[m1genes %in% rownames(myeloid)]
+# add m1genes enrichment as ModuleScore
+myeloid = AddModuleScore(myeloid, features = list(m1genes), name = 'M1')
+m1p = SCpubr::do_NebulosaPlot(myeloid, features = 'M11', viridis_color_map = "B", plot.title = "M1 gene set score")
+FeaturePlot(myeloid, features = 'M11', cols = c('darkblue', 'yellow'))
+ggsave(plot = m1p, "../data/figures/3_myeloid/E_M1_nebulosa.pdf", width = 5, height = 5)
+print(m1p)
+
+
+
+#M2
+m2genes = rjson::fromJSON(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/GSE5099_CLASSICAL_M1_VS_ALTERNATIVE_M2_MACROPHAGE_DN.v2023.2.Hs.json', simplify = T)
+m2genes = m2genes$GSE5099_CLASSICAL_M1_VS_ALTERNATIVE_M2_MACROPHAGE_DN$geneSymbols
+m2genes = m2genes[m2genes %in% rownames(myeloid)]
+# add m2genes enrichment as ModuleScore
+myeloid = AddModuleScore(myeloid, features = list(m2genes), name = 'M2')
+m2p = SCpubr::do_NebulosaPlot(myeloid, features = 'M21', viridis_color_map = "B", plot.title = "M2 gene set score")
+FeaturePlot(myeloid, features = 'M21', cols = c('darkblue', 'yellow'))
+ggsave(plot = m2p, "../data/figures/3_myeloid/E_M2_nebulosa.pdf", width = 5, height = 5)
+print(m2p)
+
+#MDSC
+MDSCgenes = read.csv(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/MDSC_signature_alshetawi_etal.csv', row.names = 1)
+MDSCgenes = MDSCgenes$x %>% toupper()
+MDSCgenes = MDSCgenes[MDSCgenes %in% rownames(myeloid)]
+# add MDSCgenes enrichment as ModuleScore
+myeloid = AddModuleScore(myeloid, features = list(MDSCgenes), ctrl = 5, name = 'MDSC')
+mdscp = SCpubr::do_NebulosaPlot(myeloid, features = 'MDSC1', viridis_color_map = "B", plot.title = "MDSC gene set score")
+FeaturePlot(myeloid, features = 'MDSC1', cols = c('darkblue', 'yellow'))
+ggsave(plot = mdscp, "../data/figures/3_myeloid/E_MDSC_nebulosa.pdf", width = 5, height = 5)
+print(mdscp)
+
+
+
+# T cell suppression
+Tsuppgenes = read.csv(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/T_cell_suppression_signature.csv')
+Tsuppgenes = Tsuppgenes$Gene
+Tsuppgenes = Tsuppgenes[Tsuppgenes %in% rownames(myeloid)]
+# add Tsuppgenes enrichment as ModuleScore
+myeloid = AddModuleScore(myeloid, features = list(Tsuppgenes), ctrl = 5, name = 'Tsuppression')
+tsuppp = SCpubr::do_NebulosaPlot(myeloid, features = 'Tsuppression1', viridis_color_map = "B", plot.title = "T cell suppression gene set score")
+ggsave(plot = tsuppp, "../data/figures/3_myeloid/E_Tsuppression_nebulosa.pdf", width = 5, height = 5)
+print(tsuppp)
+
+
+
+
+# plot boxplots for enrichment scores per cell
+ggplot(myeloid@meta.data, aes(x = bc_type, y = M11, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("M1 gene set score")
+ggsave("../data/figures/3_myeloid/F_M1_boxplot.pdf", width = 5, height = 5)
+
+ggplot(myeloid@meta.data, aes(x = bc_type, y = -M21, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("M2 gene set score")
+ggsave("../data/figures/3_myeloid/F_M2_boxplot.pdf", width = 5, height = 5)
+
+ggplot(myeloid@meta.data, aes(x = bc_type, y = MDSC1, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("MDSC gene set score")
+ggsave("../data/figures/3_myeloid/F_MDSC_boxplot.pdf", width = 5, height = 5)
+
+
+```
+```{r immune_suppression}
+p = SCpubr::do_NebulosaPlot(myeloid, viridis_color_map = "B", features = c("IL1B"))
+FeaturePlot(myeloid, features = 'IL1B', cols = c('darkblue', 'yellow'))
+ggsave(plot = p, paste0("../data/figures/3_myeloid/IBConly_IL1B_nebulosa.pdf"), width = 5, height = 5)
+SCpubr::do_NebulosaPlot(myeloid, viridis_color_map = "B", features = c("ARG2"))
+
+
+#IL2-STAT5-signalling
+library(msigdbr)
+
+for(geneset_oi_name in c("IL2_STAT5_SIGNALING",'IL6_JAK_STAT3_SIGNALING')){
+GSOIgenes <-msigdbr(species = "human", category = "H") %>% filter(gs_name == paste0("HALLMARK_",geneset_oi_name)) %>% .$gene_symbol
+
+GSOIgenes = GSOIgenes[GSOIgenes %in% rownames(myeloid)]
+# add GSOIgenes enrichment as ModuleScore
+myeloid = AddModuleScore(myeloid, features = list(GSOIgenes), name = 'GSOI')
+p = SCpubr::do_NebulosaPlot(myeloid, features = 'GSOI1', viridis_color_map = "B", plot.title = geneset_oi_name)
+ggsave(plot = p, paste0("../data/figures/3_myeloid/I_",geneset_oi_name, "_nebulosa.pdf"), width = 5, height = 5)
+
+print(p)
+}
+```
+
+
+```{r M1M2_IBC_only}
+
+# myeloidIBC = subset(myeloid, subset = bc_type == "IBC")
+# 
+#  # sctransform and recluster with harmony batch correction
+#  myeloidIBC <- SCTransform(myeloidIBC, vst.flavor = "v2", verbose = # FALSE) %>%
+#      RunPCA(npcs = 30, verbose = FALSE) %>%
+#      harmony::RunHarmony(group.by.vars = 'sample') %>%
+#      RunUMAP(reduction = "harmony", dims = 1:30, verbose = FALSE) %>%
+#      FindNeighbors(reduction = "harmony", dims = 1:30, verbose = FALSE)
+#  myeloidIBC = FindClusters(myeloidIBC, resolution = 0.1, verbose = T)
+ p = DimPlot(myeloidIBC, label = T, repel = T) + ggtitle("Unsupervised  Clustering") +
+    theme(axis.line=element_blank(),axis.text.x=element_blank(),
+           axis.text.y=element_blank(),axis.ticks=element_blank(),
+           axis.title.x=element_blank(),
+           axis.title.y=element_blank(),legend.position="none",
+           panel.background=element_blank(),panel.border=element_blank() ,panel.grid.major=element_blank(), panel.grid.minor=element_blank(),plot.background=element_blank())
+ p 
+
+# M1
+m1genes = rjson::fromJSON(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/COATES_MACROPHAGE_M1_VS_M2_UP.v2023.2.Hs.json', simplify = T)
+m1genes = m1genes$COATES_MACROPHAGE_M1_VS_M2_UP$geneSymbols
+m1genes = m1genes[m1genes %in% rownames(myeloidIBC)]
+# add m1genes enrichment as ModuleScore
+myeloidIBC = AddModuleScore(myeloidIBC, features = list(m1genes), name = 'M1', search = T)
+m1p = SCpubr::do_NebulosaPlot(myeloidIBC, features = 'M11', viridis_color_map = "B", plot.title = "M1 gene set score")
+m1p
+ggsave(plot = m1p, "../data/figures/3_myeloid/IBConly_M1_nebulosa.pdf", width = 5, height = 5)
+print(m1p)
+
+
+
+#M2
+m2genes = rjson::fromJSON(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/GSE5099_CLASSICAL_M1_VS_ALTERNATIVE_M2_MACROPHAGE_DN.v2023.2.Hs.json', simplify = T)
+m2genes = m2genes$GSE5099_CLASSICAL_M1_VS_ALTERNATIVE_M2_MACROPHAGE_DN$geneSymbols
+m2genes = m2genes[m2genes %in% rownames(myeloidIBC)]
+# add m2genes enrichment as ModuleScore
+myeloidIBC = AddModuleScore(myeloidIBC, features = list(m2genes), name = 'M2')
+m2p = SCpubr::do_NebulosaPlot(myeloidIBC, features = 'M21', viridis_color_map = "B", plot.title = "M2 gene set score")
+ggsave(plot = m2p, "../data/figures/3_myeloid/IBConly_M2_nebulosa.pdf", width = 5, height = 5)
+print(m2p)
+
+#MDSC
+MDSCgenes = read.csv(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/MDSC_signature_alshetawi_etal.csv', row.names = 1)
+MDSCgenes = MDSCgenes$x %>% toupper()
+MDSCgenes = MDSCgenes[MDSCgenes %in% rownames(myeloidIBC)]
+# add MDSCgenes enrichment as ModuleScore
+myeloidIBC = AddModuleScore(myeloidIBC, features = list(MDSCgenes), ctrl = 5, name = 'MDSC')
+mdscp = SCpubr::do_NebulosaPlot(myeloidIBC, features = 'MDSC1', viridis_color_map = "B", plot.title = "MDSC gene set score")
+ggsave(plot = mdscp, "../data/figures/3_myeloid/IBConly_MDSC_nebulosa.pdf", width = 5, height = 5)
+print(mdscp)
+
+
+
+# T cell suppression
+Tsuppgenes = read.csv(file = '../../data/12_IBC_manuscript/data_objects/3_myeloid/T_cell_suppression_signature.csv')
+Tsuppgenes = Tsuppgenes$Gene
+Tsuppgenes = Tsuppgenes[Tsuppgenes %in% rownames(myeloidIBC)]
+# add Tsuppgenes enrichment as ModuleScore
+myeloidIBC = AddModuleScore(myeloidIBC, features = list(Tsuppgenes), ctrl = 5, name = 'Tsuppression')
+tsuppp = SCpubr::do_NebulosaPlot(myeloidIBC, features = 'Tsuppression1', viridis_color_map = "B", plot.title = "T cell suppression gene set score")
+ggsave(plot = tsuppp, "../data/figures/3_myeloid/IBConly_Tsuppression_nebulosa.pdf", width = 5, height = 5)
+print(tsuppp)
+
+
+
+
+# plot boxplots for enrichment scores per cell
+ggplot(myeloidIBC@meta.data, aes(x = bc_type, y = M11, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("M1 gene set score")
+ggsave("../data/figures/3_myeloid/IBConly_M1_boxplot.pdf", width = 5, height = 5)
+
+ggplot(myeloidIBC@meta.data, aes(x = bc_type, y = -M21, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("M2 gene set score")
+ggsave("../data/figures/3_myeloid/IBConly_M2_boxplot.pdf", width = 5, height = 5)
+
+ggplot(myeloidIBC@meta.data, aes(x = bc_type, y = MDSC1, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("MDSC gene set score")
+ggsave("../data/figures/3_myeloid/IBConly_MDSC_boxplot.pdf", width = 5, height = 5)
+
+
+```
+```{r IBConlyimmune_suppression}
+p = SCpubr::do_NebulosaPlot(myeloidIBC, viridis_color_map = "B", features = c("IL1B"))
+ggsave(plot = p, paste0("../data/figures/3_myeloid/IBConly_IL1B_nebulosa.pdf"), width = 5, height = 5)
+
+
+SCpubr::do_NebulosaPlot(myeloidIBC, viridis_color_map = "B", features = c("ARG2"))
+
+
+#IL2-STAT5-signalling
+library(msigdbr)
+
+for(geneset_oi_name in c("IL2_STAT5_SIGNALING",'IL6_JAK_STAT3_SIGNALING')){
+GSOIgenes <-msigdbr(species = "human", category = "H") %>% filter(gs_name == paste0("HALLMARK_",geneset_oi_name)) %>% .$gene_symbol
+
+GSOIgenes = GSOIgenes[GSOIgenes %in% rownames(myeloidIBC)]
+# add GSOIgenes enrichment as ModuleScore
+myeloidIBC = AddModuleScore(myeloidIBC, features = list(GSOIgenes), name = 'GSOI')
+p = SCpubr::do_NebulosaPlot(myeloidIBC, features = 'GSOI1', viridis_color_map = "B", plot.title = geneset_oi_name)
+ggsave(plot = p, paste0("../data/figures/3_myeloid/IBConly_",geneset_oi_name, "_nebulosa.pdf"), width = 5, height = 5)
+
+print(p)
+}
+```
+
+
+
+
+### 4 T NK
+
+```{r T_NK}
+i = 4
+
+# factorise cell type column and rename/reorder the levels
+#load("../data/08_pan_analysis/230713_plots_figure_outline_IBC/4_T_NK/T_NK_seurat.Rdata")
+T_NK$Tref_predictions = T_NK$Tref_predictions %>% as.factor() %>%  dplyr::recode_factor(`naive` = 'early activated T cell', `CD4 naive` = 'naive T cell',`cytotoxic` = "CD8 cytotoxic",  `CD4_exhausted` = "CD4", `CD8_exhausted` = "CD8 exhausted", `NK_activated` = "NK activated", proliferating = "proliferating")
+ 
+T_NK$Tref_predictions = T_NK$Tref_predictions %>% factor(levels = c("naive", "CD4", 'early activated T cell', "CD8 cytotoxic", "CD8 exhausted",  "Tregs", "proliferating", "NKT", "NK", "NK activated"))
+ table(T_NK$Tref_predictions, useNA = "ifany")
+# save(T_NK, file = "../data/12_IBC_manuscript/data_objects/4_T_NK/T_NK_seurat.Rdata")
+
+#load(file = "../data/12_IBC_manuscript/data_objects/4_T_NK/T_NK_seurat.Rdata")
+#create a df with colour matchings
+T_cols = data.frame(group = levels(T_NK$Tref_predictions), colour = c("lightblue", "blue", "#c23b22","#FF6961",  "darkblue" , "green", "lightgrey", "black", "darkgrey"))
+
+ 
+
+
+# create the figures
+
+
+
+
+
+create_umaps(lineage_name = "T_NK", subcluster_colname = "T_NKtypes", seuratobject = T_NK, ccm_lineage_name = "T/NK cell", custom_color_df = T_cols)
+ctype_props(lineage_name = "T_NK", seuratobject = T_NK, subcluster_colname = "Tref_predictions", cutoff = 5)
+pathway_activities(lineage_name = "T_NK", seuratobject = T_NK, subcluster_colname = "Tref_predictions")
+ccc(lineage_name = "T_NK", subcluster_colname = "Tref_predictions", seuratobject = T_NK)
+
+
+# also run pseudotime analysis:
+# /omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/231023_IBC_Tcell_pseudotime.R
+```
+
+```{r T_NK_heatmap, fig.height=12, fig.width=10}
+
+T_NK = NormalizeData(T_NK, assay = 'RNA')
+T_NK = ScaleData(T_NK, assay = 'RNA')
+
+
+features_long <- unique(c("CD3E", "CD3G", "CD3D", "CD8A", "CD4", "CD69", "CD27", "TRAC", "TRBC1", "TRBC2", "TRDC", "TRGC1", "TRGC2", # general
+                    "FOXP3", 'CCR8', 'IL1RL1', 'IL2RA', 'IL1R2', 'CD177', 'TNFRSF8', 'TNFRSF4', 'TNFRSF9', 'TNFRSF18', # Treg
+                    "CCR7", # naive
+                    "CXCL13", "IGFL2", "NR3C1", "CD200", "CPM", "GNG4", "CHN1", "ITM2A", "CXCR5", "PDCD1", "BTLA", "SH2D1A", "CD40LG", "IL21", #Tfh
+                    "HIST1H4C", "MKI67", "TUBB", "STMN1", # proliferating
+                    "NCAM1", "NCR1", "SELL", "KLRB1","KLRC1", "KLRD1", "FCGR3A", "AREG", "GNLY", "PRF1", # NK
+                    "BATF", "IRF4", "TOX", "TCF7", #others
+                    "PDCD1","LAG3", "CXCL13", "TCF7", "FASLG", "TNF", "IFNG"))
+
+
+features_short <- unique(c("CD3E", "CD3G", "CD3D", "CD8A", "CD4", "CD69", "CD27", "TRAC", "TRBC1", "TRBC2", "TRDC", "TRGC1", "TRGC2", # general
+                    "FOXP3", 'CCR8', 'IL1RL1', 'IL2RA', 'IL1R2', 'CD177', 'TNFRSF8', 'TNFRSF4', 'TNFRSF9', 'TNFRSF18', # Treg
+                    "CCR7", # naive
+                    "CXCL13", "IGFL2", "NR3C1", "CD200", "CPM", "GNG4", "CHN1", "ITM2A", "CXCR5", "PDCD1", "BTLA", "SH2D1A", "CD40LG", "IL21", #Tfh
+                    "HIST1H4C", "MKI67", "TUBB", "STMN1", # proliferating
+                    "NCAM1", "NCR1", "SELL", "KLRB1","KLRC1", "KLRD1", "FCGR3A", "AREG", "GNLY", "PRF1", # NK
+                    "BATF", "IRF4", "TOX", "TCF7", #others
+                    "PDCD1","LAG3", "CXCL13", "TCF7", "FASLG", "TNF", "IFNG"))
+
+
+
+
+#Calculate cluster averages
+averageexp <- AverageExpression(object = T_NK, group.by = 'T_NKtypes', return.seurat = FALSE, assays = "RNA", slot = "data")
+averageexpmatrix <- as.matrix(averageexp[[1]])
+#Normalize between 0 and 1
+RNA.average.norm <- apply(averageexpmatrix, 1, function(x)(x-min(x))/(max(x)-min(x)))
+RNA.average.znorm <- apply(averageexpmatrix, 1, function(x)(x - mean(x)) / sd(x))
+#just the heatmap
+
+library(ComplexHeatmap)
+library(viridis)
+p = Heatmap(t(subset(RNA.average.norm, select=features_short)), show_row_names = TRUE, row_dend_side = "left", heatmap_legend_param = list(title = "Normalised\nmean counts"), col=viridis(100), cluster_rows = FALSE, cluster_columns=FALSE, row_names_side = "left", column_names_side = "top", column_names_rot = 90, column_dend_side = "bottom")
+
+pdf(file = paste0(outpath,"4_T_NK/D_heatmap_normalised.pdf"), width = 6, height = 10)
+p
+dev.off()
+p
+```
+
+```{r T_NK_exhaustion score}
+# T cell exhaustion score (scrirabin paper nat biotech 2023)
+
+exhaustion_genes = c('PDCD1', 'TOX', 'CXCL13', 'CTLA4', 'TNFRSF9', 'HAVCR2', 'LAG3', 'CD160' , 'CD244')
+
+T_NK = AddModuleScore(T_NK, features = list(exhaustion_genes), name = "exhaustion_score")
+
+FeaturePlot(T_NK,features =  "exhaustion_score1")
+VlnPlot(T_NK, features =  "exhaustion_score1", group.by = "Tref_predictions")
+
+T_NK@meta.data %>% filter(Tref_predictions %like% "exhausted") %>%
+ggplot (aes(x = Tref_predictions, y = exhaustion_score1, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "right") + xlab(element_blank()) +
+  ylab("exhaustion score") + theme(legend.title = element_blank())
+ ggsave("../data/figures/4_T_NK/F_exhaustion_score_boxplot.pdf", width = 5, height = 5)
+
+```
+
+
+
+
+
+
+
+
+### 5 endothelial
+
+```{r endothelial}
+i = 5
+create_umaps(lineage_name = "endothelial", subcluster_colname = "endothelial_sublineage", seuratobject = endothelial, ccm_lineage_name = "endothelial")
+ctype_props(lineage_name = "endothelial", seuratobject = endothelial, subcluster_colname = "endothelial_sublineage", cutoff = 5)
+pathway_activities(lineage_name = "endothelial", seuratobject = endothelial, subcluster_colname = "endothelial_sublineage")
+ccc(lineage_name = "endothelial", subcluster_colname = "endothelial_sublineage", seuratobject = endothelial)
+```
+
+```{r endothelial_gsea}
+.libPaths("../data/00_raw/00_Rlibs2")
+
+#gsea for iCAF/myCAF difference
+vE = subset(endothelial, subset =  endothelial_sublineage == "vascular endothelial cell")
+vE$bc_type = as.factor(vE$bc_type)
+lyE = subset(endothelial, subset =  endothelial_sublineage == "lymphatic endothelial cell")
+lyE$bc_type = as.factor(lyE$bc_type)
+
+
+for(ooi in list(vE, lyE)){
+Idents(ooi) = ooi$endo
+subcluster_colname = "bc_type"
+subfoldername = "gsea"
+#Markers.oi = FindAllMarkers(ooi, latent.vars = "study", test.use = "MAST")
+runGSEA(lineage_name = endothelial, seuratobject = ooi, subcluster_colname = subcluster_colname, markers = Markers.oi, subfoldername = subfoldername, pcutoff = 0.1)
+}
+```
+
+
+```{r endothelial_pathway_nebulosa}
+
+#load("../data/12_IBC_manuscript/data_objects/5_endothelial/pathway_activities.Rdata")
+# side quest: do a nebulosa plot of activity of interest
+assay <- "SCT"
+
+# Retrieve prior knowledge network.
+network <- decoupleR::get_progeny(organism = "human")
+activities <- decoupleR::run_wmean(mat = as.matrix(endothelial@assays[[assay]]@data),
+                                   network = network,
+                                   .source = "source",
+                                   .targe = "target",
+                                   .mor = "weight",
+                                   times = 100,
+                                   minsize = 5)
+
+aoi = "PI3K"
+
+for(aoi in c("VEGF", "JAK-STAT","WNT", "MAPK", "PI3K")){
+aoi_activity_scores = activities %>% filter(source == aoi & statistic == 'norm_wmean') %>% select(c('condition', 'score'))
+length(colnames(endothelial))
+length(aoi_activity_scores$condition)
+all(rownames(endothelial@meta.data) %in% aoi_activity_scores$condition)
+
+names(aoi_activity_scores) = c('Barcode','aoi_activity_score')
+aoi_activity_scores = aoi_activity_scores[order(match(aoi_activity_scores$Barcode,colnames(endothelial))),] #order 
+all(rownames(endothelial@meta.data) == aoi_activity_scores$Barcode)
+
+# now it's safe to just add the scores as a column
+endothelial$aoi_score = aoi_activity_scores$aoi_activity_score
+
+
+# this is how Enri does it in SCpubr:
+#endothelial[["progeny"]] <- activities %>% dplyr::filter(.data$statistic == 
+#        "norm_wmean") %>% tidyr::pivot_wider(id_cols = "source", 
+#        names_from = "condition", values_from = "score") %>% 
+#        tibble::column_to_rownames("source") %>% Seurat::CreateAssayObject()
+#    Seurat::DefaultAssay(endothelial) <- "progeny"
+#    endothelial <- Seurat::ScaleData(object = endothelial, verbose = FALSE)
+
+# create the Nebulosa plot
+p = SCpubr::do_NebulosaPlot(endothelial, features = "aoi_score", plot.title = aoi) +
+  scale_colour_gradient(
+  low = "#132B43",
+  high = "#FDFD96",
+  space = "Lab",
+  na.value = "#132B43",
+  guide = "colourbar",
+  aesthetics = "colour", 
+  limits = c(0,0.04)
+)
+print(p)
+ggsave(filename = paste0(outpath, "5_endothelial/F1_activity_nebulosa_", aoi, ".pdf"))
+}
+
+# plot pathway activity
+out <- SCpubr::do_PathwayActivityPlot(sample = endothelial,
+                                        activities = activities, plot_FeaturePlots = T, plot_GeyserPlots = T)
+
+#feature plot
+pdf("../data/figures/5_endothelial/F_activity_feature_plots.pdf", width = 5, height = 5)
+out$feature_plots$VEGF
+out$feature_plots$`JAK-STAT`
+out$feature_plots$WNT
+out$feature_plots$MAPK
+out$feature_plots$PI3K
+out$feature_plots$TNFa
+dev.off()
+```
+
+
+### 6 epithelial
+
+```{r epithelial}
+i = 6
+
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/6_epithelial/epithelial_seurat.Rdata")
+
+table(epithelial$malignant)
+
+create_umaps(lineage_name = "epithelial", subcluster_colname = "malignant", seuratobject = epithelial, ccm_lineage_name = "epithelial/cancer cell")
+ctype_props(lineage_name = "epithelial", seuratobject = epithelial, subcluster_colname = "malignant", cutoff = 5)
+pathway_activities(lineage_name = "epithelial", seuratobject = epithelial, subcluster_colname = "malignant")
+ccc(lineage_name = "epithelial", subcluster_colname = 'malignant', seuratobject = epithelial)
+```
+
+```{r cgassting}
+
+
+for(dataobject in c(SKref_IBC_balanced, epithelial, CAFs, myeloid, T_NK, endothelial)){
+cgassting = c("CGAS", "TMEM173", 'CCL5', 'CXCL10', 'IRF3', 'TBK1','STAT1') # TMEM173 = STING
+#  rjson::fromJSON(file = '../../data/12_IBC_manuscript/data_objects/6_epithelial/KEGG_CYTOSOLIC_DNA_SENSING_PATHWAY.v2023.2.Hs.json', simplify = T)
+#cgassting = cgassting %>% toupper()
+cgassting = cgassting[cgassting %in% rownames(dataobject)]
+# add cgassting enrichment as ModuleScore
+dataobject = AddModuleScore(dataobject, features = list(cgassting), name = 'cgassting')
+cgasplt = SCpubr::do_NebulosaPlot(dataobject, features = 'cgassting1', viridis_color_map = "B", plot.title = "cGAS/STING activation")
+#ggsave(plot = cgasplt, "../data/figures/6_epithelial/F_CGASSTING_nebulosa.pdf", width = 5, height = 5)
+print(cgasplt)
+print(DimPlot(dataobject, group.by = "bc_type"))
+
+
+# plot boxplots for enrichment scores per cell
+cgasboxplt = ggplot(dataobject@meta.data, aes(x = bc_type, y = cgassting1, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("cGAS/STING activation score")
+#ggsave(plot = cgasboxplt, "../data/figures/6_epithelial/F_cGASSTING_boxplot.pdf", width = 5, height = 5)
+print(cgasboxplt)
+
+VlnPlot(dataobject, features = cgassting, group.by = "bc_type")
+}
+
+
+SKref_IBC_balanced = AddModuleScore(SKref_IBC_balanced, features = list(cgassting), name = 'cgassting')
+FeaturePlot(SKref_IBC_balanced, features = "cgassting1", split.by = "bc_type")
+
+
+
+#epithelial
+dataobject = epithelial
+dataobject = AddModuleScore(dataobject, features = list(cgassting), name = 'cgassting')
+cgasplt = SCpubr::do_NebulosaPlot(dataobject, features = 'cgassting1', viridis_color_map = "B", plot.title = "cGAS/STING activation")
+ggsave(plot = cgasplt, "../data/figures/6_epithelial/F_CGASSTING_nebulosa.pdf", width = 5, height = 5)
+print(cgasplt)
+print(DimPlot(dataobject, group.by = "bc_type"))
+
+
+# plot boxplots for enrichment scores per cell
+cgasboxplt = ggplot(dataobject@meta.data, aes(x = bc_type, y = cgassting1, colour = bc_type)) + geom_boxplot() +   theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + theme(legend.position = "none") + xlab(element_blank()) +
+  ylab("cGAS/STING activation score") + ylim(-0.4,0.5)
+ggsave(plot = cgasboxplt, "../data/figures/6_epithelial/F_cGASSTING_boxplot.pdf", width = 5, height = 5)
+print(cgasboxplt)
+
+VlnPlot(dataobject, features = cgassting, group.by = "bc_type")
+```
+
+
+```{r HLA_counts}
+DefaultAssay(epithelial) = "RNA"
+epithelial = NormalizeData(epithelial)
+epithelial = ScaleData(epithelial)
+
+
+#rownames(epithelial)[which(rownames(epithelial) %like% "HLA")] # which exist
+features_short <- c("HLA-A", "HLA-B", "HLA-C")
+
+#Calculate cluster averages
+averageexp <- AverageExpression(object = epithelial, group.by = 'sample', return.seurat = F, assays = "RNA", slot = "data")
+
+
+
+averageexp_short = averageexp$RNA[features_short,]
+
+library(data.table)
+averageexp_short = as.data.frame(averageexp_short)
+
+# transpose
+avgexpr_t <- data.table::transpose(averageexp_short)
+
+# get row and colnames in order
+colnames(avgexpr_t) <- rownames(averageexp_short)
+rownames(avgexpr_t) <- colnames(averageexp_short)
+
+avgexpr_t$avg_counts = (avgexpr_t$`HLA-A` + avgexpr_t$`HLA-B` + avgexpr_t$`HLA-C`)/3
+
+head(avgexpr_t)
+
+# get bc_type annotation
+bct_df = epithelial@meta.data %>% select("sample", "bc_type") %>% distinct(.keep_all = TRUE)
+
+avgexpr_t = avgexpr_t %>% rownames_to_column("sample") %>% left_join(bct_df, by = "sample")
+
+head(avgexpr_t)
+
+ggplot(avgexpr_t, aes(x = bc_type, y = avg_counts, fill = bc_type)) + geom_boxplot() +
+  theme_pubclean() +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + 
+  ylab("Average HLA-ABC counts") + xlab(element_blank()) + 
+  theme(legend.title = element_blank()) + theme(legend.position = "bottom")
+
+ggsave("../data/figures/6_epithelial/E_HLA-ABC_counts.pdf", dpi = 900)
+```
+
+
+
+
+
+## C2C for all cells
+```{r cellchat_major_lins_create}
+
+if(!file.exists(paste0(outpath,"/../data_objects/cellchat_obj_list_major.Rdata"))){
+load(file = '../data/data_objects/SKref_IBC_balanced_annotated.Rdata')
+
+message("Cell Chat Object list does not exist. Creating it now.")
+# cellchat
+# set ligand and receptor database
+CellChatDB <- CellChatDB.human # use CellChatDB.mouse if running on mouse data
+showDatabaseCategory(CellChatDB)
+CellChatDB.use <- CellChatDB # simply use the default CellChatDB
+
+# create a subset for each bc_type of interest
+#IBC
+IBC = subset(SKref_IBC_balanced, subset = bc_type == "IBC")
+#keep only cell groups with 10 or more cells
+IBC = subset(IBC, subset = cell_type %in% names(which(table(IBC$cell_type) <= 10)), invert = T)
+IBC$cell_type = IBC$cell_type %>% droplevels()
+Idents(IBC) = IBC$cell_type
+
+# NST
+NST = subset(SKref_IBC_balanced, subset = bc_type == "NST")
+#keep only cell groups with 10 or more cells
+NST = subset(NST, subset = cell_type %in% names(which(table(NST$cell_type) <= 10)), invert = T)
+NST$cell_type = NST$cell_type %>% droplevels()
+Idents(NST) = NST$cell_type
+
+
+# create a list of seurat objects, then turn into cellChat objects
+objlst = list(IBC,NST)
+
+
+# make sure cell groups are same in both datasets
+objlst = lapply(objlst, FUN = function(x){subset(x, idents = intersect(Idents(objlst[[1]]), Idents(objlst[[2]])))})
+
+for(j in 1:length(objlst)){
+  objlst[[j]]$cell_type = droplevels(objlst[[j]]$cell_type)
+}
+
+if(length(setdiff(objlst[[1]]$cell_type, objlst[[2]]$cell_type)) != 0 | length(setdiff(levels(objlst[[1]]), levels(objlst[[2]]))) != 0){
+  stop("mnah, factor levels are not the same in both datasets")
+} else {message("great, factor levels are the same")}
+
+names(objlst) = c('IBC','NST')
+
+objlst = lapply(objlst, function(x){createCellChat(object = x,  group.by = "cell_type")})
+
+# set the used database in the object
+for(counter in 1:length(objlst)){
+  objlst[[counter]]@DB = CellChatDB.use
+}
+
+
+# preprocess cellchat objects
+# subset the expression data of signaling genes for saving computation cost
+objlst <- lapply(objlst, subsetData) # This step is necessary even if using the whole database
+#future::plan("multiprocess", workers = 4) # do parallel
+
+objlst <- lapply(objlst, identifyOverExpressedGenes)
+objlst <- lapply(objlst, identifyOverExpressedInteractions)
+
+# part 2: infer cell-cell-communication network
+objlst <- lapply(objlst, computeCommunProb)
+
+# Filter out the cell-cell communication if there are only few number of cells in certain cell groups
+objlst <- lapply(objlst, filterCommunication, min.cells = 10 )
+
+# Infer the cell-cell communication at a signaling pathway level
+
+objlst <- lapply(objlst, computeCommunProbPathway)
+
+# Calculate the aggregated cell-cell communication network
+objlst <- lapply(objlst, aggregateNet)
+
+objlst <- lapply(objlst, netAnalysis_computeCentrality, slot.name = "netP")  # the slot 'netP' means the inferred intercellular communication network of signaling pathways
+
+save(objlst, file = paste0(outpath,"/../data_objects/cellchat_obj_list_major_lins.Rdata"))
+} else{
+  message("Loading existing Cell Chat Object list")
+  load(file = paste0(outpath,"/../data_objects/cellchat_obj_list_major_lins.Rdata"))
+}
+```
+
+
+```{r cellchat_major_lins_figs}
+###### step 3: create cell chat figures
+
+
+#objlst = lapply(objlst, function(x){subsetCellChat(object = x, group.by = "cell_type", idents.use = intersect(levels(droplevels(objlst[[1]]@idents)), levels(droplevels(objlst[[1]]@idents))))})
+
+cellchat <- mergeCellChat(objlst[c(1,2)], add.names = names(objlst)[c(1,2)])
+
+
+
+# bar plots
+gg1 <- compareInteractions(cellchat, show.legend = F, group = c(1,2))
+gg2 <- compareInteractions(cellchat, show.legend = F, group = c(1,2), measure = "weight")
+print(gg1 + gg2)
+
+ggsave(paste0(outpath,"/1_overview", "/D1_major_cellchat_bars_number_strength.pdf"), width = 7, height = 7)
+
+#Compare the number of interactions and interaction strength among different cell populations
+#To identify the interaction between which cell populations showing significant changes, CellChat compares the number of interactions and interaction strength among different cell populations.
+#
+#Differential number of interactions or interaction strength among different cell populations
+#
+# The differential number of interactions or interaction strength in the cell-cell communication network between two datasets can be visualized using circle plot, where 
+# red (or blue) colored edges represent increased (or decreased)
+# signaling in the second dataset compared to the first one.
+
+
+
+pdf(file = paste0(outpath,"/1_overview", "/D2_major_net_diff_interactions.pdf"), width = 7, height = 7)
+par(mfrow = c(1,1), xpd=TRUE)
+# take note that I reverse the colour scheme! IBC up is red!
+netVisual_diffInteraction(cellchat, weight.scale = T,   color.edge = rev(c("#b2182b", "#2166ac"))) 
+netVisual_diffInteraction(cellchat, weight.scale = T, measure = "weight", color.edge = rev(c("#b2182b", "#2166ac")))
+dev.off()
+
+#also print to output
+netVisual_diffInteraction(cellchat, weight.scale = T,   color.edge = rev(c("#b2182b", "#2166ac"))) 
+netVisual_diffInteraction(cellchat, weight.scale = T, measure = "weight", color.edge = rev(c("#b2182b", "#2166ac")))
+# differential network analysis
+# Compute the network centrality scores
+
+
+
+# Compare the major sources and targets in 2D space
+# Comparing the outgoing and incoming interaction strength in 2D space allows ready identification of the cell populations with significant changes in sending or receiving signals between different datasets.
+
+num.link <- sapply(objlst, function(x) {rowSums(x@net$count) + colSums(x@net$count)-diag(x@net$count)})
+weight.MinMax <- c(min(num.link), max(num.link)) # control the dot size in the different datasets
+gg <- list()
+for (counter in 1:length(objlst)) {
+  gg[[counter]] <- netAnalysis_signalingRole_scatter(objlst[[counter]], title = names(objlst)[counter], weight.MinMax = weight.MinMax)
+  gg[[counter]] <- gg[[counter]] + xlim(0,10) + ylim(0,5)
+}
+#> Signaling role analysis on the aggregated cell-cell communication network from all signaling pathways
+#> Signaling role analysis on the aggregated cell-cell communication network from all signaling pathways
+p = patchwork::wrap_plots(plots = gg)
+  
+print(p)
+
+pdf(file = paste0(outpath,"/1_overview", "/D3_major_cellchat_2D.pdf"), width = 7, height = 7)
+print(gg)
+dev.off()
+
+
+
+
+
+## Identify signaling changes associated with one cell group
+cellchat <- mergeCellChat(objlst[c(1,2)], add.names = names(objlst)[c(1,2)])
+
+gglist = list()
+for(ident in levels(cellchat@idents$joint)){
+gglist[[ident]] = netAnalysis_signalingChanges_scatter(cellchat, idents.use = ident)
+}
+
+#> Visualizing differential outgoing and incoming signaling changes from NL to LS
+#> The following `from` values were not present in `x`: 0, 2
+#> The following `from` values were not present in `x`: 0, -1
+
+print(gglist)
+
+pdf(file = paste0(outpath,"/1_overview", "/D4_major_cellchat_pathways_2D.pdf"), width = 7, height = 7)
+par(mfrow=c(2,3))
+print(gglist)
+dev.off()
+
+
+```
+```{r cell_subset_markers}
+Idents(CAFs)= CAFs$CAFtype_major
+caf_markers = FindAllMarkers(CAFs)
+write.table(caf_markers, file = "../data/data_objects/2_CAFs/caf_subset_markers_all.tsv", sep = "\t")
+caf_markers.sub = caf_markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 5, order_by = avg_log2FC)
+write.table(caf_markers.sub, file = "../data/data_objects/2_CAFs/caf_subset_markers.tsv", sep = "\t")
+
+Idents(myeloid)= myeloid$major_myeloid
+myeloid_markers = FindAllMarkers(myeloid)
+write.table(myeloid_markers, file = "../data/data_objects/3_myeloid/myeloid_subset_markers_all.tsv", sep = "\t")
+myeloid_markers.sub = myeloid_markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 5, order_by = avg_log2FC)
+write.table(myeloid_markers.sub, file = "../data/data_objects/3_myeloid/myeloid_subset_markers.tsv", sep = "\t")
+
+Idents(T_NK)= T_NK$Tref_predictions
+T_NK_markers = FindAllMarkers(T_NK)
+write.table(T_NK_markers, file = "../data/data_objects/4_T_NK/T_NK_subset_markers_all.tsv", sep = "\t")
+T_NK_markers.sub = T_NK_markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 5, order_by = avg_log2FC)
+write.table(T_NK_markers.sub, file = "../data/data_objects/4_T_NK/T_NK_subset_markers.tsv", sep = "\t")
+
+Idents(endothelial)= endothelial$endothelial_sublineage
+endothelial_markers = FindAllMarkers(endothelial)
+write.table(endothelial_markers, file = "../data/data_objects/5_endothelial/endothelial_subset_markers_all.tsv", sep = "\t")
+endothelial_markers.sub = endothelial_markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 5, order_by = avg_log2FC)
+write.table(endothelial_markers.sub, file = "../data/data_objects/5_endothelial/endothelial_subset_markers.tsv", sep = "\t")
+```
+
+
+```{r cellchat_all_subtypes_create}
+
+if(!file.exists(paste0(outpath,"/../data_objects/cellchat_obj_list_full.Rdata"))){
+load(file = '../data/data_objects/raw/SKref_IBC_balanced_annotated.Rdata')
+
+message("Cell Chat Object list does not exist. Creating it now.")
+# cellchat
+# set ligand and receptor database
+CellChatDB <- CellChatDB.human # use CellChatDB.mouse if running on mouse data
+showDatabaseCategory(CellChatDB)
+CellChatDB.use <- CellChatDB # simply use the default CellChatDB
+
+# create a subset for each bc_type of interest
+#IBC
+IBC = subset(SKref_IBC_balanced, subset = bc_type == "IBC")
+#keep only cell groups with 10 or more cells
+IBC = subset(IBC, subset = celltype_minor %in% names(which(table(IBC$celltype_minor) <= 10)), invert = T)
+IBC$celltype_minor = IBC$celltype_minor %>% droplevels()
+Idents(IBC) = IBC$celltype_minor
+
+# NST
+NST = subset(SKref_IBC_balanced, subset = bc_type == "NST")
+#keep only cell groups with 10 or more cells
+NST = subset(NST, subset = celltype_minor %in% names(which(table(NST$celltype_minor) <= 10)), invert = T)
+NST$celltype_minor = NST$celltype_minor %>% droplevels()
+Idents(NST) = NST$celltype_minor
+
+
+# create a list of seurat objects, then turn into cellChat objects
+objlst = list(IBC,NST)
+
+
+# make sure cell groups are same in both datasets
+objlst = lapply(objlst, FUN = function(x){subset(x, idents = intersect(Idents(objlst[[1]]), Idents(objlst[[2]])))})
+
+for(j in 1:length(objlst)){
+  objlst[[j]]$celltype_minor = droplevels(objlst[[j]]$celltype_minor)
+}
+
+if(length(setdiff(objlst[[1]]$celltype_minor, objlst[[2]]$celltype_minor)) != 0 | length(setdiff(levels(objlst[[1]]), levels(objlst[[2]]))) != 0){
+  stop("mnah, factor levels are not the same in both datasets")
+} else {message("great, factor levels are the same")}
+
+names(objlst) = c('IBC','NST')
+
+objlst = lapply(objlst, function(x){createCellChat(object = x,  group.by = "celltype_minor")})
+
+# set the used database in the object
+for(counter in 1:length(objlst)){
+  objlst[[counter]]@DB = CellChatDB.use
+}
+
+
+# preprocess cellchat objects
+# subset the expression data of signaling genes for saving computation cost
+objlst <- lapply(objlst, subsetData) # This step is necessary even if using the whole database
+#future::plan("multiprocess", workers = 4) # do parallel
+
+
+
+objlst <- lapply(objlst, identifyOverExpressedGenes)
+objlst <- lapply(objlst, identifyOverExpressedInteractions)
+
+
+
+# part 2: infer cell-cell-communication network
+objlst <- lapply(objlst, computeCommunProb)
+
+
+
+# Filter out the cell-cell communication if there are only few number of cells in certain cell groups
+objlst <- lapply(objlst, filterCommunication, min.cells = 10 )
+
+
+# Infer the cell-cell communication at a signaling pathway level
+
+objlst <- lapply(objlst, computeCommunProbPathway)
+
+
+# Calculate the aggregated cell-cell communication network
+objlst <- lapply(objlst, aggregateNet)
+
+
+save(objlst, file = paste0(outpath,"/../data_objects/cellchat_obj_list_full.Rdata"))
+} else{
+  message("Loading existing Cell Chat Object list")
+  load(file = paste0(outpath,"/../data_objects/cellchat_obj_list_full.Rdata"))
+}
+
+```
+
+```{r cellchat_all_subtypes_figs}
+###### step 3: create cell chat figures
+
+
+#objlst = lapply(objlst, function(x){subsetCellChat(object = x, group.by = "celltype_minor", idents.use = intersect(levels(droplevels(objlst[[1]]@idents)), levels(droplevels(objlst[[1]]@idents))))})
+
+cellchat <- mergeCellChat(objlst[c(1,2)], add.names = names(objlst)[c(1,2)])
+
+
+
+# bar plots
+gg1 <- compareInteractions(cellchat, show.legend = F, group = c(1,2))
+gg2 <- compareInteractions(cellchat, show.legend = F, group = c(1,2), measure = "weight")
+print(gg1 + gg2)
+
+ggsave(paste0(outpath,"/1_overview", "/D1_cellchat_bars_number_strength.pdf"), width = 7, height = 7)
+
+#Compare the number of interactions and interaction strength among different cell populations
+#To identify the interaction between which cell populations showing significant changes, CellChat compares the number of interactions and interaction strength among different cell populations.
+#
+#Differential number of interactions or interaction strength among different cell populations
+#
+# The differential number of interactions or interaction strength in the cell-cell communication network between two datasets can be visualized using circle plot, where 
+# red (or blue) colored edges represent increased (or decreased)
+# signaling in the second dataset compared to the first one.
+
+
+
+pdf(file = paste0(outpath,"/1_overview", "/D2_net_diff_interactions.pdf"), width = 7, height = 7)
+par(mfrow = c(1,1), xpd=TRUE)
+# take note that I reverse the colour scheme! IBC up is red!
+netVisual_diffInteraction(cellchat, weight.scale = T,   color.edge = rev(c("#b2182b", "#2166ac"))) 
+netVisual_diffInteraction(cellchat, weight.scale = T, measure = "weight", color.edge = rev(c("#b2182b", "#2166ac")))
+dev.off()
+
+#also print to output
+netVisual_diffInteraction(cellchat, weight.scale = T,   color.edge = rev(c("#b2182b", "#2166ac"))) 
+netVisual_diffInteraction(cellchat, weight.scale = T, measure = "weight", color.edge = rev(c("#b2182b", "#2166ac")))
+# differential network analysis
+# Compute the network centrality scores
+
+
+objlst <- lapply(objlst, netAnalysis_computeCentrality, slot.name = "netP")  # the slot 'netP' means the inferred intercellular communication network of signaling pathways
+
+
+# Compare the major sources and targets in 2D space
+# Comparing the outgoing and incoming interaction strength in 2D space allows ready identification of the cell populations with significant changes in sending or receiving signals between different datasets.
+
+num.link <- sapply(objlst, function(x) {rowSums(x@net$count) + colSums(x@net$count)-diag(x@net$count)})
+weight.MinMax <- c(min(num.link), max(num.link)) # control the dot size in the different datasets
+gg <- list()
+for (counter in 1:length(objlst)) {
+  gg[[counter]] <- netAnalysis_signalingRole_scatter(objlst[[counter]], title = names(objlst)[counter], weight.MinMax = weight.MinMax)
+  gg[[counter]] <- gg[[counter]]# + xlim(0,10) + ylim(0,6.5)
+}
+#> Signaling role analysis on the aggregated cell-cell communication network from all signaling pathways
+#> Signaling role analysis on the aggregated cell-cell communication network from all signaling pathways
+p = patchwork::wrap_plots(plots = gg)
+  
+print(p)
+
+pdf(file = paste0(outpath,"/1_overview", "/D3_cellchat_2D.pdf"), width = 7, height = 7)
+print(gg)
+dev.off()
+
+
+
+
+
+## Identify signaling changes associated with one cell group
+cellchat <- mergeCellChat(objlst[c(1,2)], add.names = names(objlst)[c(1,2)])
+
+gglist = list()
+for(ident in levels(cellchat@idents$joint)){
+gglist[[ident]] = netAnalysis_signalingChanges_scatter(cellchat, idents.use = ident)
+}
+
+#> Visualizing differential outgoing and incoming signaling changes from NL to LS
+#> The following `from` values were not present in `x`: 0, 2
+#> The following `from` values were not present in `x`: 0, -1
+
+print(gglist)
+
+pdf(file = paste0(outpath,"/1_overview", "/D4_cellchat_pathways_2D.pdf"), width = 7, height = 7)
+par(mfrow=c(2,3))
+print(gglist)
+dev.off()
+
+
+
+
+
+### 2: identify conserved and context specific signalling pathways
+library(reticulate)
+py_config()
+py_install("umap-learn")
+import("umap")
+
+cellchat <- computeNetSimilarityPairwise(cellchat, type = "functional")
+#> Compute signaling network similarity for datasets 1 2
+cellchat <- netEmbedding(cellchat, type = "functional")
+#> Manifold learning of the signaling networks for datasets 1 2
+cellchat <- netClustering(cellchat, type = "functional")
+#> Classification learning of the signaling networks for datasets 1 2
+# Visualization in 2D-space
+netVisual_embeddingPairwise(cellchat, type = "functional", label.size = 3.5)
+#> 2D visualization of signaling networks from datasets 1 2
+
+
+```
+
+### calculate interaction potential
+
+### liana 
+```{r liana_run}
+
+
+# Code to create liana data for IBC
+code <- "
+#!/usr/bin/env Rscript
+.libPaths('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/00_Rlibs2')
+library(SCpubr)
+library(Seurat)
+library(tidyverse)
+library(liana)
+load(file = 'load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')')
+cell_color_marker = read.csv(file = '/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/230713_cell_colors_markers.csv')
+load(file = 'annotated')
+SKref_IBC_balanced$cell_type = factor(SKref_IBC_balanced$cell_type, levels = cell_color_marker$celltype)
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$cell_type
+
+ #IBC
+IBC = subset(SKref_IBC_balanced, subset = bc_type == 'IBC')
+#keep only cell groups with 10 or more cells
+IBC = subset(IBC, subset = cell_type %in% names(which(table(IBC$cell_type) <= 10)), invert = T)
+IBC$cell_type = IBC$cell_type %>% droplevels()
+Idents(IBC) = IBC$cell_type
+
+liana_output_ibc <- liana::liana_wrap(sce = IBC,
+                                  method = c('natmi', 'connectome', 'logfc', 'sca', 'cellphonedb'),
+                                  idents_col = NULL,
+                                  verbose = FALSE,
+                                  assay = 'SCT')
+save(liana_output_ibc, file = '../data/12_IBC_manuscript/data_objects/liana/liana_output_ibc_major_lineages.Rdata')
+"
+
+# Write the code to the temporary file
+writeLines(code,con = "../data/12_IBC_manuscript/tmp/liana_ibc.R")
+
+  command <- 'module load R/4.3.0 && bsub -R "rusage[mem=100G]" -q "long" -J "liana_ibc"  -n 20 Rscript ../data/12_IBC_manuscript/tmp/liana_ibc.R'
+  system(command)
+
+
+
+
+
+# Code to create liana data for NST
+  
+
+  
+  
+code <- "
+#!/usr/bin/env Rscript
+.libPaths()
+.libPaths('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/00_Rlibs2')
+library(SCpubr)
+library(Seurat)
+library(tidyverse)
+library(liana)
+load(file = 'load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')')
+cell_color_marker = read.csv(file = '/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/230713_cell_colors_markers.csv')
+load(file = 'load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')')
+SKref_IBC_balanced$cell_type = factor(SKref_IBC_balanced$cell_type, levels = cell_color_marker$celltype)
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$cell_type
+# NST
+NST = subset(SKref_IBC_balanced, subset = bc_type == 'NST')
+#keep only cell groups with 10 or more cells
+NST = subset(NST, subset = cell_type %in% names(which(table(NST$cell_type) <= 10)), invert = T)
+NST$cell_type = NST$cell_type %>% droplevels()
+Idents(NST) = NST$cell_type
+
+
+
+liana_output_NST <- liana::liana_wrap(sce = NST,
+                                  method = c('natmi', 'connectome', 'logfc', 'sca', 'cellphonedb'),
+                                  idents_col = NULL,
+                                  verbose = FALSE,
+                                  assay = 'SCT')
+save(liana_output_NST, file = '../data/12_IBC_manuscript/data_objects/liana/liana_output_NST_major_lineages.Rdata')
+
+"
+
+# Write the code to the temporary file
+writeLines(code,con = "../data/12_IBC_manuscript/tmp/liana_NST.R")
+
+
+  command <- 'module load R/4.3.0 && bsub -R "rusage[mem=100G]" -q "long" -J "liana_NST"  -n 20 Rscript ../data/12_IBC_manuscript/tmp/liana_NST.R'
+  system(command)
+
+
+```
+
+
+
+```{r create_interaction_score_liana}
+
+load('../data/12_IBC_manuscript/data_objects/liana/liana_output_NST.Rdata')
+liana_agg_nst = liana::liana_aggregate(liana_output_NST)
+
+load('../data/12_IBC_manuscript/data_objects/liana/liana_output_ibc.Rdata')
+liana_agg_ibc = liana::liana_aggregate(liana_output_ibc)
+
+summary(liana_agg_ibc$aggregate_rank)
+
+sources_scores_ibc = list()
+for(clust in unique(liana_agg_ibc$source)){
+sources_scores_ibc[[clust]] = liana_agg_ibc %>% filter(source == clust) %>% .$aggregate_rank %>% mean()
+}
+
+target_scores_ibc = list()
+for(clust in unique(liana_agg_ibc$target)){
+target_scores_ibc[[clust]] = liana_agg_ibc %>% filter(target == clust) %>% .$aggregate_rank %>% mean()
+}
+
+sources_scores_nst = list()
+for(clust in unique(liana_agg_nst$source)){
+sources_scores_nst[[clust]] = liana_agg_nst %>% filter(source == clust) %>% .$aggregate_rank %>% mean()
+}
+
+target_scores_nst = list()
+for(clust in unique(liana_agg_nst$target)){
+target_scores_nst[[clust]] = liana_agg_nst %>% filter(target == clust) %>% .$aggregate_rank %>% mean()
+}
+
+
+
+# plot the results
+# Combine the data into a single data frame
+library(magrittr)
+source_IBC = sources_scores_ibc %>% unlist() %>% as.data.frame() %>% set_colnames("interaction_magnitude") %>% rownames_to_column(var = "cluster")
+target_IBC = target_scores_ibc %>% unlist() %>% as.data.frame() %>% set_colnames("interaction_magnitude") %>% rownames_to_column(var = "cluster")
+source_NST =  sources_scores_nst %>% unlist() %>% as.data.frame() %>% set_colnames("interaction_magnitude") %>% rownames_to_column(var = "cluster")
+target_NST =  target_scores_nst %>% unlist() %>% as.data.frame() %>% set_colnames("interaction_magnitude") %>% rownames_to_column(var = "cluster")
+
+
+source_IBC$interaction_magnitude = source_IBC$interaction_magnitude *-1
+source_NST$interaction_magnitude = source_NST$interaction_magnitude *-1
+
+  data_all <- bind_rows(
+  mutate(source_IBC, Category = "IBC"),
+  mutate(source_NST, Category = "NST"),
+  mutate(target_IBC, Category = "IBC"),
+  mutate(target_NST, Category = "NST"))
+  
+  ggplot(data_all, aes(x = interaction_magnitude, y = cluster , fill = Category)) +
+  geom_bar(position = "dodge", stat = "identity", width = 0.7) +
+  labs(title = "Target",
+       x = "Items",
+       y = "Values",
+       fill = "Category") +
+  theme_minimal() +
+  theme(legend.position = "top")
+```
+
+
+
+
+
+
+
+
+
+### liana + nichenet
+# https://saezlab.github.io/liana/articles/liana_nichenet.html
+```{r load_data_liana_nichenet}
+
+library(tidyverse)
+library(liana)
+library(nichenetr)
+library(Seurat)
+library(ggrepel)
+library(cowplot)
+options(timeout=600) # required to download expression data /w slow connection
+
+#load seurat data
+load(file = 'load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')')
+
+# celltype of interest:
+ctoi = "major"
+
+if(ctoi == "major"){
+  message("analysing major cell types")
+cell_color_marker = read.csv(file = '/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/230713_cell_colors_markers.csv')
+#load(file = 'load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')')
+SKref_IBC_balanced$cell_type = factor(SKref_IBC_balanced$cell_type, levels = cell_color_marker$celltype)
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$cell_type
+ #subset to IBC only
+IBC = subset(SKref_IBC_balanced, subset = bc_type == 'IBC')
+# load liana data
+load('../data/12_IBC_manuscript/data_objects/liana/liana_output_ibc_major_lineages.Rdata')
+liana_agg_ibc = liana::liana_aggregate(liana_output_ibc)
+} else if(ctoi == "minor") {
+  message("analysing minor cell types")
+  Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$celltype_minor
+  IBC = subset(SKref_IBC_balanced, subset = bc_type == 'IBC')
+  load('../data/12_IBC_manuscript/data_objects/liana/liana_output_ibc.Rdata')
+}
+
+
+# model weights
+ligand_target_matrix <- readRDS(url("https://zenodo.org/record/3260758/files/ligand_target_matrix.rds"))
+```
+
+```{r run_liana_nichenet}
+levels(IBC)
+source_oi = "fibroblast"
+target_oi = "myeloid"
+geneset_oi_name = "HALLMARK_INFLAMMATORY_RESPONSE"#"HALLMARK_INFLAMMATORY_RESPONSE"
+  #"HALLMARK_ANGIOGENESIS"##"HALLMARK_EPITHELIAL_MESENCHYMAL_TRANSITION" #
+
+# filter results to cell types of interest
+
+ibc_results_oi <- liana_agg_ibc %>%
+  subset(source == source_oi & target == target_oi) %>%
+  dplyr::rename(ligand=ligand.complex, receptor=receptor.complex)
+
+# filter results to top N interactions
+n <- 50
+top_n_oi <- ibc_results_oi %>%
+  arrange(aggregate_rank) %>%
+  slice_head(n = n) %>%
+  mutate(id = fct_inorder(paste0(ligand, " -> ", receptor)))
+
+# visualize median rank
+top_n_oi %>%
+  ggplot(aes(y = aggregate_rank, x = id)) +
+  geom_bar(stat = "identity") +
+  xlab("Interaction") + ylab("LIANA's aggregate rank") +
+  theme_cowplot() +
+  theme(axis.text.x = element_text(size = 8, angle = 60, hjust = 1, vjust = 1))
+
+
+
+## run nichenet using liana's ligands
+# get ligands and filter to those included in NicheNet's ligand-target matrix
+ligands <- unique(ibc_results_oi$ligand)
+ligands <- ligands[ligands %in% colnames(ligand_target_matrix)]
+ligands
+
+
+
+#### define background genes (as expressed in 5% of receiver cells)
+receiver_seurat <- subset(IBC, ident = target_oi)
+DefaultAssay(object = receiver_seurat) <- "RNA"
+receiver_seurat = NormalizeData(
+  receiver_seurat,
+  normalization.method = "LogNormalize"
+)
+
+# Define the threshold percentage (e.g., 5%)
+threshold_percentage <- 5
+
+# Calculate the number of cells for the specified percentage
+min_cells <- ceiling(threshold_percentage / 100 * ncol(receiver_seurat))
+
+# Identify genes based on the expression threshold
+background_genes <- receiver_seurat@assays$RNA@counts[which(apply(receiver_seurat@assays$RNA@counts > 0, 1, sum) >= min_cells),] %>% rownames()
+
+
+library(msigdbr)
+geneset_oi <-msigdbr(species = "human", category = "H") %>% filter(gs_name == geneset_oi_name) %>% .$gene_symbol
+
+  
+  #read_tsv(url("https://zenodo.org/record/3260758/files/pemt_signature.txt"), col_types = cols(), col_names = "gene") %>% pull(gene) %>% .[. %in% rownames(ligand_target_matrix)] 
+
+nichenet_activities <- predict_ligand_activities(
+  geneset = geneset_oi,
+  background_expressed_genes = background_genes,
+  ligand_target_matrix = ligand_target_matrix, potential_ligands = ligands
+)
+
+
+
+# prepare data for visualization
+vis_liana_nichenet <- top_n_oi %>%
+  inner_join(nichenet_activities, by = c("ligand" = "test_ligand")) %>%
+  arrange(pearson) %>%
+  mutate(ligand = fct_inorder(ligand))
+
+# prepare NicheNet figure
+nichenet_scores_plot <- vis_liana_nichenet %>%
+  group_by(ligand) %>%
+  summarize(pearson = mean(pearson)) %>%
+  ggplot(aes(y = ligand, x = pearson)) +
+  geom_bar(stat = "identity") +
+  ggtitle("NicheNet") +
+  xlab("Pearson's score") +
+  theme_cowplot() +
+  theme(axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        axis.title.y = element_blank(),
+        axis.line.y = element_line(color = "white"),
+        plot.title = element_text(hjust = 0.5),
+        axis.text.x = element_text(angle = 60, hjust = 1, vjust = 1))
+
+# prepare LIANA figure
+liana_receptor_heatmap <- vis_liana_nichenet %>%
+  ggplot(aes(y = ligand, x = receptor, fill = aggregate_rank)) +
+  geom_tile() +
+  theme_cowplot() +
+  ggtitle("LIANA") +
+  ylab("Ligand") + xlab("Receptor") +
+  theme(axis.text.x = element_text(angle = 60, hjust = 1, vjust = 1),
+        plot.title = element_text(hjust = 0.5),
+        panel.grid.major = element_line(colour = "gray", linetype = 2),
+        legend.position = "left") +
+  viridis::scale_fill_viridis(option = "plasma")
+
+# combine plots
+ggarrange(liana_receptor_heatmap, nichenet_scores_plot,
+          align = "h", ncol = 2, nrow = 1, widths = c(0.8,0.2)) + ggtitle(paste0(source_oi," > ", target_oi))
+ggsave(paste0("../data/figures/liana_nichenet/",make.names(source_oi),"_",make.names(target_oi),"_", make.names(geneset_oi_name),".pdf"), width = 9, height = 5)
+
+```
+
+
+
+
+
+
+
+
+
+
+## nichenet
+
+```{r setup_nichenet, fig.width=14, fig.height=12}
+
+
+# step 0: setup
+
+
+
+.libPaths("../data/00_raw/00.1_Rlibs_nichenet")
+# install
+#devtools::install_github("saeyslab/nichenetr", dep)
+#devtools::install_github("saeyslab/multinichenetr")
+
+library(SingleCellExperiment)
+library(dplyr)
+library(ggplot2)
+library(multinichenetr)
+
+organism = "human"
+if(organism == "human"){
+  lr_network = readRDS(url("https://zenodo.org/record/7074291/files/lr_network_human_21122021.rds"))
+  lr_network = lr_network %>% dplyr::rename(ligand = from, receptor = to) %>% distinct(ligand, receptor) %>% mutate(ligand = make.names(ligand), receptor = make.names(receptor))
+  ligand_target_matrix = readRDS(url("https://zenodo.org/record/7074291/files/ligand_target_matrix_nsga2r_final.rds"))
+  colnames(ligand_target_matrix) = colnames(ligand_target_matrix) %>% make.names()
+  rownames(ligand_target_matrix) = rownames(ligand_target_matrix) %>% make.names()
+} else if(organism == "mouse"){
+  lr_network = readRDS(url("https://zenodo.org/record/7074291/files/lr_network_mouse_21122021.rds"))
+  lr_network = lr_network %>% dplyr::rename(ligand = from, receptor = to) %>% distinct(ligand, receptor) %>% mutate(ligand = make.names(ligand), receptor = make.names(receptor))
+  ligand_target_matrix = readRDS(url("https://zenodo.org/record/7074291/files/ligand_target_matrix_nsga2r_final_mouse.rds"))
+  colnames(ligand_target_matrix) = colnames(ligand_target_matrix) %>% make.names()
+  rownames(ligand_target_matrix) = rownames(ligand_target_matrix) %>% make.names()
+}
+
+
+# prepare sce object from seurat
+load(file = "load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')")
+levels(SKref_IBC_balanced)
+sce = Seurat::as.SingleCellExperiment(SKref_IBC_balanced, assay = "RNA")
+rm(SKref_IBC_balanced)
+gc()
+sce = alias_to_symbol_SCE(sce, "human") %>% makenames_SCE()
+
+
+
+
+
+# step 1: prepare cell-cell-communication analysis
+
+sample_id = "sample"
+sce$sample = sce$sample %>% make.names() %>% as.factor()
+group_id = "bc_type"
+sce$bc_type = sce$bc_type %>% make.names() %>% as.factor()
+celltype_id = "cell_type"
+sce$cell_type = sce$cell_type %>% make.names() %>% as.factor()
+covariates = "study"
+sce$study = sce$study %>% make.names() %>% as.factor()
+batches = NA
+sce$batch = sce$batch %>% make.names() %>% as.factor()
+
+
+# define sender and receivers
+senders_oi = c('fibroblasts',"epithelial/cancer cell", 'endothelial')  #SummarizedExperiment::colData(sce)[,celltype_id] %>% unique()
+receivers_oi = c('fibroblasts',"epithelial/cancer cell", 'endothelial', 'myeloid',"T/NK cell") #SummarizedExperiment::colData(sce)[,celltype_id] %>% unique()
+
+
+# threshold
+min_cells = 10
+
+# contrasts
+contrasts_oi = c("'IBC-NST','NST-IBC'")
+contrast_tbl = tibble(
+  contrast = c("IBC-NST","NST-IBC"), 
+  group = c("IBC","NST"))
+
+
+# analysis parameters
+logFC_threshold = 0.50
+p_val_threshold = 0.05
+fraction_cutoff = 0.05
+
+# depending on sample number (i.e. statistical power, this should be adjusted; use adjusted p value when you have a lot of samples)
+# p_val_adj = TRUE 
+p_val_adj = FALSE 
+empirical_pval = FALSE
+
+# how many targets per ligand
+top_n_target = 250
+
+#parallelise
+cores_system = 10
+n.cores = min(cores_system, union(senders_oi, receivers_oi) %>% length()) # use one core per receiver cell type
+
+
+# define weights for expression, diff expression and nichenet activities
+# only change if there is a valid reason to do so
+prioritizing_weights_DE = c("de_ligand" = 1,
+                         "de_receptor" = 1)
+prioritizing_weights_activity = c("activity_scaled" = 2)
+
+prioritizing_weights_expression_specificity = c("exprs_ligand" = 2,
+                         "exprs_receptor" = 2)
+
+prioritizing_weights_expression_sufficiency = c("frac_exprs_ligand_receptor" = 1)
+
+prioritizing_weights_relative_abundance = c( "abund_sender" = 0,
+                         "abund_receiver" = 0)
+
+prioritizing_weights = c(prioritizing_weights_DE, 
+                         prioritizing_weights_activity, 
+                         prioritizing_weights_expression_specificity,
+                         prioritizing_weights_expression_sufficiency, 
+                         prioritizing_weights_relative_abundance)
+
+
+
+
+
+
+
+# step 2: run multinichenet for cell-cell communication analysis
+multinichenet_output = multi_nichenet_analysis(sce = sce, celltype_id = celltype_id, sample_id = sample_id, group_id = group_id, lr_network = lr_network, ligand_target_matrix = ligand_target_matrix, contrasts_oi = contrasts_oi, contrast_tbl = contrast_tbl, batches = batches, covariates = covariates, prioritizing_weights = prioritizing_weights, min_cells = min_cells, logFC_threshold = logFC_threshold, p_val_threshold = p_val_threshold, fraction_cutoff = fraction_cutoff, p_val_adj = p_val_adj, empirical_pval = empirical_pval, top_n_target = top_n_target, n.cores = n.cores, sender_receiver_separate = FALSE, verbose = TRUE)
+## [1] "Calculate differential expression for all cell types"
+## [1] "Make diagnostic abundance plots + Calculate expression information"
+## [1] "Calculate NicheNet ligand activities and ligand-target links"
+## [1] "Combine all the information in prioritization tables"
+
+
+multinichenet_output$celltype_de %>% head()
+
+
+saveRDS(multinichenet_output, paste0("../data/12_IBC_manuscript/data_objects/multinichenet/230216_IBC_NST_majorlineages_multinichenet_output.rds"))
+
+
+
+```
+
+
+
+```{r visualise_nichenet, fig.width=20, fig.height=18}
+# Step 3: Visualisation
+
+#get top 50 predictions
+prioritized_tbl_oi_all = get_top_n_lr_pairs(multinichenet_output$prioritization_tables, 50, rank_per_group = FALSE)
+
+
+prioritized_tbl_oi = multinichenet_output$prioritization_tables$group_prioritization_tbl %>%
+  filter(id %in% prioritized_tbl_oi_all$id) %>%
+  distinct(id, sender, receiver, ligand, receptor, group) %>% left_join(prioritized_tbl_oi_all)
+prioritized_tbl_oi$prioritization_score[is.na(prioritized_tbl_oi$prioritization_score)] = 0
+
+senders_receivers = union(prioritized_tbl_oi$sender %>% unique(), prioritized_tbl_oi$receiver %>% unique()) %>% sort()
+
+colors_sender = RColorBrewer::brewer.pal(n = length(senders_receivers), name = 'Spectral') %>% magrittr::set_names(senders_receivers)
+colors_receiver = RColorBrewer::brewer.pal(n = length(senders_receivers), name = 'Spectral') %>% magrittr::set_names(senders_receivers)
+
+circos_list = make_circos_group_comparison(prioritized_tbl_oi, colors_sender, colors_receiver)
+
+
+group_oi = "NST"
+prioritized_tbl_oi_M_50 = get_top_n_lr_pairs(multinichenet_output$prioritization_tables, 50, groups_oi = group_oi)
+
+plot_oi = make_sample_lr_prod_activity_plots(multinichenet_output$prioritization_tables, prioritized_tbl_oi_M_50)
+plot_oi
+
+
+
+# zoom in on cell types
+prioritized_tbl_oi_M_50 = get_top_n_lr_pairs(multinichenet_output$prioritization_tables, 50, groups_oi = group_oi, receivers_oi = "endothelial")
+
+plot_oi = make_sample_lr_prod_activity_plots(multinichenet_output$prioritization_tables, prioritized_tbl_oi_M_50)
+plot_oi
+
+
+
+
+
+
+
+# visualisation of ligand activity
+group_oi = "NST"
+receiver_oi = "endothelial"
+prioritized_tbl_oi_M_10 = get_top_n_lr_pairs(multinichenet_output$prioritization_tables, 10, groups_oi = group_oi, receivers_oi = receiver_oi)
+
+combined_plot = make_ligand_activity_target_plot(group_oi, receiver_oi, prioritized_tbl_oi_M_10, multinichenet_output$prioritization_tables, multinichenet_output$ligand_activities_targets_DEgenes, contrast_tbl, multinichenet_output$grouping_tbl, multinichenet_output$celltype_info, ligand_target_matrix, plot_legend = FALSE)
+combined_plot
+## $combined_plot
+
+
+
+
+
+prioritized_tbl_oi = get_top_n_lr_pairs(multinichenet_output$prioritization_tables, 150, rank_per_group = FALSE)
+
+lr_target_prior_cor_filtered = multinichenet_output$prioritization_tables$group_prioritization_tbl$group %>% unique() %>% lapply(function(group_oi){
+  lr_target_prior_cor_filtered = multinichenet_output$lr_target_prior_cor %>% inner_join(multinichenet_output$ligand_activities_targets_DEgenes$ligand_activities %>% distinct(ligand, target, direction_regulation, contrast)) %>% inner_join(contrast_tbl) %>% filter(group == group_oi)
+  lr_target_prior_cor_filtered_up = lr_target_prior_cor_filtered %>% filter(direction_regulation == "up") %>% filter( (rank_of_target < top_n_target) & (pearson > 0.50 | spearman > 0.50))
+  lr_target_prior_cor_filtered_down = lr_target_prior_cor_filtered %>% filter(direction_regulation == "down") %>% filter( (rank_of_target < top_n_target) & (pearson < -0.50 | spearman < -0.50))
+  lr_target_prior_cor_filtered = bind_rows(lr_target_prior_cor_filtered_up, lr_target_prior_cor_filtered_down)
+}) %>% bind_rows()
+
+
+colors_sender["fibroblast"] = "pink" # the  original yellow with white font is not very readable
+colors_sender["endothelial"] = "darkgreen" # the  original yellow with white font is not very readable
+colors_sender["cancer.cell"] = "black" # the  original yellow with white font is not very readable
+
+
+graph_plot = make_ggraph_ligand_target_links(lr_target_prior_cor_filtered = lr_target_prior_cor_filtered, prioritized_tbl_oi = prioritized_tbl_oi, colors = colors_sender)
+graph_plot$plot
+
+```
+

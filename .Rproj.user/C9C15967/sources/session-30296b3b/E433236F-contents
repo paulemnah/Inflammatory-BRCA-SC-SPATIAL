@@ -1,0 +1,2120 @@
+---
+title: "IBC_single_cell_figure_draft"
+author: "Paul Schwerd-Kleine"
+date: "2023-07-13"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = F)
+
+outpath = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/"
+.libPaths("../data/00_raw/00_Rlibs2")
+
+library(tidyverse, quietly = TRUE)
+library(Seurat, quietly = TRUE)
+library(data.table, quietly = TRUE)
+library(RColorBrewer, quietly = TRUE)
+library(ggplot2, quietly = TRUE)
+library(ggpubr, quietly = TRUE)
+```
+
+```{r load_files}
+cell_color_marker = read.csv(file = '/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/230713_cell_colors_markers.csv')
+#load(file = '../data/04_integrated/SK_ref_IBC_balanced.Rdata')
+load(file = '../data/12_IBC_manuscript/data_objects/01_SKref_IBC_balanced_annotated.Rdata')
+SKref_IBC_balanced$cell_type = factor(SKref_IBC_balanced$cell_type, levels = cell_color_marker$celltype)
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$cell_type
+
+```
+
+# Figure 1: Overview of the project and the data
+
+## Figure 1B
+
+A umap providing an overview of the data, split by IBC and non-IBC
+
+```{r overview_umaps, fig.height=6, fig.width=7}
+DimPlot(SKref_IBC_balanced, group.by = "cell_type", split.by = 'bc_type', cols = cell_color_marker$colour) + ggtitle(element_blank()) +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+
+ggsave(paste0(outpath,"1_Overview/IBC_UMAP.pdf"), width = 7, height = 6)
+
+
+```
+
+## Figure 1C
+
+Marker expression for each cell type, split by IBC and non-IBC data
+
+```{r Fig1C}
+subset(SKref_IBC_balanced, bc_type == "IBC")  %>% Seurat::DotPlot(features = unique(cell_color_marker$marker)) + 
+  theme(axis.text.x = element_text(angle = 90, hjust = 0.5)) + coord_flip() + ggtitle("IBC")
+ggsave(paste0(outpath,"1_Overview/IBC_celltype_markers.pdf"), width = 6, height = 6)
+
+
+
+subset(SKref_IBC_balanced, bc_type != "IBC")  %>% Seurat::DotPlot(features = unique(cell_color_marker$marker)) + 
+  theme(axis.text.x = element_text(angle = 90)) + coord_flip() + ggtitle("NST")
+ggsave(paste0(outpath,"1_Overview/NST_celltype_markers.pdf"), width = 6, height = 6)
+
+
+```
+
+## Figure 1D
+
+Cell type distribution across the dataset
+
+```{r Fig1D}
+
+# load the full dataset, without any subsampling done
+load(file = "../data/04_integrated/SK_ref_seurat_unharmonised_all_cells.Rdata")
+
+# relabel the cells properly
+SKref_harmonised$cell_type = SKref_harmonised$cell_type %>% as.factor %>%
+  dplyr::recode(`T/NK cell` = 'T/NK cell',
+                `cancer cell` = 'epithelial/cancer cell',
+                `epithelial` = 'epithelial/cancer cell',
+                `epithelial/cancer cell 1` = 'epithelial/cancer cell',
+                `epithelial/cancer cell 2` = 'epithelial/cancer cell',
+                `epithelial/cancer cell 3` = 'epithelial/cancer cell',
+                `plasma cell` = 'plasmablast',
+                `DC` = 'mast cell/basophil',
+                `pDC` = 'myeloid',
+                `PVL` = 'fibroblast',
+                `granulocyte` = 'mast cell/basophil',
+                `mast cell` = 'mast cell/basophil')
+
+SKref_harmonised$cell_type = factor(SKref_harmonised$cell_type, levels = cell_color_marker$celltype)
+
+SKref_harmonised$tmp = paste(SKref_harmonised$sample, SKref_harmonised$bc_type, sep = '_')
+proportions <- as.data.table(prop.table(x=table(SKref_harmonised$tmp,SKref_harmonised$cell_type), margin=1))
+colnames(proportions) <- c("sample", "cluster", "proportion")
+proportions$bc_type = ifelse(proportions$sample %like% "_IBC$", "IBC", "NST")
+proportions$cluster <- factor(proportions$cluster, levels = levels(SKref_harmonised$cell_type))
+
+
+mycolours = c(IBC = "#F27A72", `NST` = "#4EB9BF")
+proportions$bc_type = factor(proportions$bc_type, levels = c('IBC', 'NST'))
+
+p <- ggplot(proportions, aes(x = bc_type, y = proportion)) +
+  geom_boxplot(outlier.alpha = 0) + facet_wrap(~cluster, nrow = 2) +
+  geom_jitter(aes(color = bc_type)) +
+  scale_colour_manual(values = mycolours) +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + 
+  theme(axis.title.x=element_blank(), 
+        axis.ticks.x = element_blank(), panel.background = element_blank(), axis.text.x = element_blank())+
+  ggtitle(element_blank()) + ylab("Cell type proportion per sample [%]")
+
+p
+ggsave(paste0(outpath,"1_Overview/IBC-NST_frequencies.pdf"), width = 8, height = 5)
+
+
+```
+
+```{r cleanup}
+rm(SKref_harmonised)
+gc()
+```
+
+# Figure 2: Fibroblast subtypes and distributions
+
+```{r Fig2_CAF_subclustering}
+
+# subcluster fibroblasts
+Idents(SKref_IBC_balanced) = SKref_IBC_balanced$cell_type
+
+
+# set identities for subclustering
+Idents(SKref_IBC_balanced) = fct_relevel(Idents(SKref_IBC_balanced), "fibroblast", after = 0)
+
+# plot umap with only a colour for fibroblast cells
+cols = c(cell_color_marker$colour[which(cell_color_marker$celltype == "fibroblast")],rep("grey", times = length(levels(SKref_IBC_balanced))-1) ) # only put the correct colour for fibroblast, keep the rest grey
+p = DimPlot(SKref_IBC_balanced, cols=cols, label = F) + ggtitle("fibroblast") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p,filename =  paste0(outpath,"2_CAFs/02a_fibroblast_coloured_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+
+
+SKref_IBC_balanced <-    FindNeighbors(SKref_IBC_balanced, reduction = "harmony", dims = 1:20)
+
+
+SKref_IBC_balanced = FindSubCluster(SKref_IBC_balanced, cluster = 'fibroblast', graph.name = "SCT_snn", subcluster.name = "minor_celltype", resolution = 0.1)
+tmp = levels(SKref_IBC_balanced$cell_type)
+tmp = tmp[tmp != 'fibroblast']
+SKref_IBC_balanced$minor_celltype =  factor(SKref_IBC_balanced$minor_celltype, levels = c('fibroblast_0','fibroblast_1','fibroblast_2', tmp))
+unique(SKref_IBC_balanced$minor_celltype)
+
+cols = c('#BF80AE', '#8A3373', '#402B3A',rep("grey", times = 7) )
+DimPlot(SKref_IBC_balanced, group.by = "minor_celltype", cols=cols)
+
+```
+
+```{r alternative_subsetting}
+ CAFs = subset(SKref_IBC_balanced, subset = cell_type == 'fibroblast')
+ 
+ # sctransform and recluster with harmony batch correction
+ CAFs <- SCTransform(CAFs, vst.flavor = "v2", verbose = FALSE) %>%
+     RunPCA(npcs = 30, verbose = FALSE) %>%
+     harmony::RunHarmony(group.by.vars = 'study') %>%
+     RunUMAP(reduction = "harmony", dims = 1:30, verbose = FALSE) %>%
+     FindNeighbors(reduction = "harmony", dims = 1:30, verbose = FALSE)
+ 
+ CAFs = FindClusters(CAFs, resolution = 0.1, verbose = T)
+
+#plot the clustering
+p = DimPlot(CAFs, label = T, repel = T) + ggtitle("Unsupervised Clustering") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"2_CAFs/02a_CAFs_only_unsupervised_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Breast Cancer Type UMAP
+p = DimPlot(CAFs, label = F, repel = T, group.by = 'bc_type') + ggtitle("Breast Cancer Type") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"2_CAFs/02b_CAFs_only_bctype_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Study UMAP
+p = DimPlot(CAFs, label = F, repel = T, group.by = 'study', cols = 'Paired') + ggtitle("Study") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"2_CAFs/02c_CAFs_only_study_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# plot the two marker genes for populations according to Friedman et al., Nature Cancer 2020
+SCpubr::do_NebulosaPlot(CAFs, features = c('PDPN','S100A4'))
+ggsave(filename = paste0(outpath, '/2_CAFs/CAF_PDPN_S100A4_nebulosa.pdf'))
+
+
+```
+
+### Reference-based CAF-type annotation
+
+```{r}
+refCAF = readRDS('../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/reference_cords_etal_2023/BREAST_fibro_tumour.rds')
+
+table(refCAF$CAFtype)
+
+DimPlot(refCAF, group.by = 'CAFtype')
+
+
+anchors <- FindTransferAnchors(reference = refCAF, query = CAFs,
+    dims = 1:30, reference.reduction = "pca", features = rownames(refCAF)[rownames(refCAF) %in% rownames(CAFs)]) # use only shared features
+predictions <- TransferData(anchorset = anchors, refdata = refCAF$CAFtype,
+    dims = 1:30)
+CAFs$CAFtype <- predictions$predicted.id
+
+
+DimPlot(CAFs, group.by = 'CAFtype', cols = 'Paired', label = T)
+
+p = DimPlot(CAFs, group.by = 'CAFtype', cols = 'Paired', label = F) + ggtitle("Fibroblast Subclusters") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p,filename =  paste0(outpath,"2_CAFs/02d_CAF_ref_subtype_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+
+
+
+# also add naming to full dataset
+tmp = data.frame(cells = colnames(SKref_IBC_balanced), cell_type = SKref_IBC_balanced$cell_type)
+tmp2 =  data.frame(cells = colnames(CAFs), cell_type = CAFs$CAFtype)
+tmp = left_join(tmp, tmp2, by = 'cells')
+tmp
+
+CAF_types_vc = coalesce( tmp$cell_type.y, tmp$cell_type.x)
+
+CAF_types_vc = droplevels(CAF_types_vc)
+SKref_IBC_balanced$CAFtype = CAF_types_vc
+
+
+
+#save CAF dataset
+save(CAFs, file =  paste0(outpath,"2_CAFs/CAFs_seurat.Rdata"))
+
+```
+
+```{r Major_CAF_clusters}
+
+# because some of the annotated CAF clusters (reference-based) are only represented by few cells, focus on the big clusters that are well described (myCAF, iCAF, perivascular-like cells)
+load(file =  paste0(outpath,"2_CAFs/CAFs_seurat.Rdata"))
+
+table(CAFs$CAFtype)
+
+table(CAFs$SCT_snn_res.0.3)
+table(CAFs$SCT_snn_res.0.1, CAFs$CAFtype)
+
+DefaultAssay(CAFs) = "SCT"
+CAFs = FindNeighbors(CAFs, reduction = "harmony", dims = 1:30, verbose = FALSE)
+CAFs = FindClusters(CAFs, resolution = 0.05)
+table(CAFs$SCT_snn_res.0.05, CAFs$CAFtype)
+
+DimPlot(CAFs, cols = 'Paired')
+
+CAFs$CAFtype_major = dplyr::recode(CAFs$CAFtype, 
+                                   `mCAF` = "myCAF",
+                                   `iCAF` = "iCAF",
+                                   `Pericyte` = "perivascular-like",
+                                   `vCAF` = "perivascular-like",
+                                   )
+CAFs$CAFtype_major = as.character(CAFs$CAFtype_major)
+
+CAFs$CAFtype_major = ifelse(CAFs$CAFtype_major %in% c('myCAF', 'iCAF', 'perivascular-like'), CAFs$CAFtype_major, 'others')
+CAFs$CAFtype_major = factor(CAFs$CAFtype_major, levels = c('iCAF', 'myCAF', 'perivascular-like', 'others'))
+
+save(CAFs, file =  paste0(outpath,"2_CAFs/CAFs_seurat.Rdata"))
+
+```
+
+### Fig 2C Fibroblast abundances
+
+compare the fibroblast subtype abundances between IBC and non-IBC
+
+```{r Fig 2C}
+# CAF cell type proportions
+
+CAFs$CAFtype = as.factor(CAFs$CAFtype)
+Idents(CAFs) = CAFs$CAFtype
+
+CAFs$bc_type_sample = paste(CAFs$bc_type, CAFs$sample, sep = '_')
+
+# keep only samples with more than n cells
+n = 0
+ids = plyr::count(CAFs$sample) %>% filter(freq >= n) %>% .$x
+sub = CAFs$sample %in% ids
+CAFs$tmp = sub
+CAFs_red = subset(CAFs, subset = tmp == T)
+
+proportions <- as.data.table(prop.table(x=table(CAFs_red$bc_type_sample,CAFs_red$CAFtype), margin=1))
+colnames(proportions) <- c("sample", "cluster", "proportion")
+proportions$bc_type = ifelse(proportions$sample %like% "IBC", "IBC", "NST")
+proportions$cluster <- factor(proportions$cluster, levels = levels(CAFs_red$CAFtype))
+#sample.levels <- levels(factor(proportions$sample))
+#proportions$sample <- factor(proportions$sample, levels = sample.levels[c(1,5:9,14,2:4,10:13)])
+
+
+#mycolours = c(myCAF = "darkblue", `Reference` = "darkred")
+proportions$bc_type = factor(proportions$bc_type, levels = c('IBC', 'NST'))
+
+library(ggpubr)
+p <- ggplot(proportions, aes(x = bc_type, y = proportion)) +
+  geom_boxplot(outlier.alpha = 0) + facet_wrap(~cluster, nrow = 2) +
+  geom_jitter(aes(color = bc_type)) +
+#  scale_colour_manual(values = mycolours) +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + 
+  theme(axis.title.x=element_blank(), 
+        axis.ticks.x = element_blank(), panel.background = element_blank(), axis.text.x = element_blank())+
+  ggtitle(element_blank()) + ylab("Cell type proportion per sample [%]")
+p
+
+ggsave(filename = paste0(outpath, '/2_CAFs/CAF_reftype_frequency.pdf'))
+
+```
+
+## To Figure 2D: fibroblast subcluster heatmap
+
+```{r Fig2Db}
+# find cluster markers to be able to plot top genes for each group
+Idents(CAFs) = CAFs$CAFtype
+
+CAFs = PrepSCTFindMarkers(CAFs)
+CAF_markers = FindAllMarkers(CAFs,)
+
+genes <- CAF_markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 10, order_by = avg_log2FC) %>% .$gene
+
+Seurat::DoHeatmap(CAFs, features = c("PDPN", "S100A4", genes), assay = 'SCT', slot = 'data')
+
+
+
+# log-normalize data
+DefaultAssay(CAFs) = "RNA"
+CAFs = NormalizeData(CAFs, normalization.method = "LogNormalize")
+CAFs = ScaleData(CAFs, features = rownames(CAFs))
+p = Seurat::DoHeatmap(CAFs, features = c("PDPN", "S100A4", genes), assay = 'RNA', slot = 'scale.data', label = F, combine = T, group.by = c('CAFtype'), raster = F)
+p
+
+ggsave(filename = paste0(outpath, '/2_CAFs/2e_CAF_reftype_heatmap.png'), width = 10, height = 12, dpi = 600)
+```
+
+```{r plotheatmap}
+
+#use custom function for multi-bar heatmap
+#source('00_seurat_accessories/function_multibar_heatmap.R') # some packages are deprecated
+#devtools::install_github("elliefewings/DoMultiBarHeatmap", build = '9e65afa')
+# from https://github.com/satijalab/seurat/issues/2201
+library(DoMultiBarHeatmap)
+
+CAFs$CAFtype = as.factor(CAFs$CAFtype)
+levels(CAFs$CAFtype)
+
+p2 = DoMultiBarHeatmap::DoMultiBarHeatmap(CAFs, assay = 'SCT', features = unique(c('PDPN','S100A4',genes)), group.by='CAFtype', additional.group.by = 'bc_type', label = T, raster = F)
+
+
+print(p2)
+png(file = paste0(outpath,"2_CAFs/2e_CAF_ref_subtype_heatmap_multibar.png"), width = 10, height = 12, units = 'in', res = 800)
+p2
+dev.off()
+#
+
+
+```
+
+```{r prepare_cellchat}
+
+
+#devtools::install_github("sqjin/CellChat")
+library(CellChat)
+library(Seurat)
+
+# cellchat
+# set ligand and receptor database
+CellChatDB <- CellChatDB.human # use CellChatDB.mouse if running on mouse data
+showDatabaseCategory(CellChatDB)
+
+# Show the structure of the database
+dplyr::glimpse(CellChatDB$interaction)
+# use a subset of CellChatDB for cell-cell communication analysis
+#CellChatDB.use <- subsetDB(CellChatDB, search = "Secreted Signaling") # use Secreted Signaling
+# use all CellChatDB for cell-cell communication analysis
+CellChatDB.use <- CellChatDB # simply use the default CellChatDB
+# create a subset for each bc_type of interest
+IBC = subset(SKref_IBC_balanced, subset = bc_type == "IBC")
+NST = subset(SKref_IBC_balanced, subset = bc_type == "NST")
+
+# create a list of seurat objects, then turn into cellChat objects
+objlst = list(IBC,NST)
+#rm(IBC,NST)
+names(objlst) = c('IBC','NST')
+#objlst = lapply(objlst, function(x){createCellChat(object = x,  group.by = "cell_type_harmony")})
+objlst = lapply(objlst, function(x){createCellChat(object = x,  group.by = "CAFtype")})
+
+
+# set the used database in the object
+for(i in 1:length(objlst)){
+  objlst[[i]]@DB = CellChatDB.use
+}
+
+
+# preprocess cellchat objects
+# subset the expression data of signaling genes for saving computation cost
+objlst <- lapply(objlst, subsetData) # This step is necessary even if using the whole database
+#future::plan("multiprocess", workers = 4) # do parallel
+objlst <- lapply(objlst, identifyOverExpressedGenes)
+objlst <- lapply(objlst, identifyOverExpressedInteractions)
+
+# project gene expression data onto PPI (Optional: when running it, USER should set `raw.use = FALSE` in the function `computeCommunProb()` in order to use the projected data)
+# cellchat <- projectData(cellchat, PPI.human)
+
+
+
+# part 2: infer cell-cell-communication network
+objlst <- lapply(objlst, computeCommunProb)
+objlstsave = objlst
+#> triMean is used for calculating the average gene expression per cell group. 
+#> [1] ">>> Run CellChat on sc/snRNA-seq data <<< [2022-11-26 08:34:38]"
+#> [1] ">>> CellChat inference is done. Parameter values are stored in `object@options$parameter` <<< [2022-11-26 08:35:36]"
+# Filter out the cell-cell communication if there are only few number of cells in certain cell groups
+objlst <- lapply(objlst, filterCommunication, min.cells = 10 )
+
+
+
+# Infer the cell-cell communication at a signaling pathway level
+
+objlst <- lapply(objlst, computeCommunProbPathway)
+
+
+# Calculate the aggregated cell-cell communication network
+objlst <- lapply(objlst, aggregateNet)
+
+dir.create("../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/cellchat/", showWarnings = F)
+save(objlst, file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/cellchat/cellchat_object_list_IBC_ref_CAFtypes.Rdata")
+```
+
+```{r runcellchat}
+#load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/cellchat/cellchat_object_list_IBC_ref_CAFtypes.Rdata")
+### analysis of different conditions (i.e. bc_types):
+
+
+cellchat <- mergeCellChat(objlst[c(1,2)], add.names = names(objlst)[c(1,2)])
+cellchat_full = cellchat
+cellchat = subsetCellChat(cellchat, idents.use = c('iCAF','mCAF', levels(SKref_IBC_balanced$cell_type))[-4])
+
+# bar plots
+gg1 <- compareInteractions(cellchat, show.legend = F, group = c(1,2))
+gg2 <- compareInteractions(cellchat, show.legend = F, group = c(1,2), measure = "weight")
+gg1 + gg2
+
+ggsave(paste0(outpath,"2_CAFs/cellchat_reftypes/cellchat_bars_number_strength.pdf"), width = 7, height = 7)
+
+#Compare the number of interactions and interaction strength among different cell populations
+#To identify the interaction between which cell populations showing significant changes, CellChat compares the number of interactions and interaction strength among different cell populations.
+#
+#Differential number of interactions or interaction strength among different cell populations
+#
+# The differential number of interactions or interaction strength in the cell-cell communication network between two datasets can be visualized using circle plot, where 
+# red (or blue) colored edges represent increased (or decreased)
+# signaling in the second dataset compared to the first one.
+
+
+
+pdf(file = paste0(outpath,"2_CAFs/cellchat_reftypes/cellchat_circles.pdf"), width = 7, height = 7)
+par(mfrow = c(1,1), xpd=TRUE)
+# take note that I reverse the colour scheme! IBC up is red!
+netVisual_diffInteraction(cellchat, weight.scale = T,   color.edge = rev(c("#b2182b", "#2166ac"))) 
+netVisual_diffInteraction(cellchat, weight.scale = T, measure = "weight", color.edge = rev(c("#b2182b", "#2166ac")))
+dev.off()
+
+# differential network analysis
+# Compute the network centrality scores
+
+object.list = objlst[c(1,2)]
+object.list <- lapply(object.list, netAnalysis_computeCentrality, slot.name = "netP")  # the slot 'netP' means the inferred intercellular communication network of signaling pathways
+
+# weight.max <- getMaxWeight(object.list, attribute = c("idents","count"))
+# par(mfrow = c(1,2), xpd=TRUE)
+# for (i in 1:length(object.list)) {
+#   gg[[i]] <- netVisual_circle(object.list[[i]]@net$count, weight.scale = T, label.edge= F, edge.weight.max = weight.max[2], # edge.width.max = 12, title.name = paste0("Number of interactions - ", names(object.list)[i]))
+# }
+# 
+
+
+
+
+# Compare the major sources and targets in 2D space
+# Comparing the outgoing and incoming interaction strength in 2D space allows ready identification of the cell populations with significant changes in sending or receiving signals between different datasets.
+
+num.link <- sapply(object.list, function(x) {rowSums(x@net$count) + colSums(x@net$count)-diag(x@net$count)})
+weight.MinMax <- c(min(num.link), max(num.link)) # control the dot size in the different datasets
+gg <- list()
+for (i in 1:length(object.list)) {
+  gg[[i]] <- netAnalysis_signalingRole_scatter(object.list[[i]], title = names(object.list)[i], weight.MinMax = weight.MinMax)
+  gg[[i]] <- gg[[i]]# + xlim(0,10) + ylim(0,6.5)
+}
+#> Signaling role analysis on the aggregated cell-cell communication network from all signaling pathways
+#> Signaling role analysis on the aggregated cell-cell communication network from all signaling pathways
+p = patchwork::wrap_plots(plots = gg)
+  
+print(p)
+
+pdf(file = paste0(outpath,"2_CAFs/cellchat_reftypes/cellchat_2D.pdf"), width = 7, height = 7)
+print(gg)
+dev.off()
+
+
+
+
+
+## Identify signaling changes associated with one cell group
+cellchat <- mergeCellChat(object.list[c(1,2)], add.names = names(object.list)[c(1,2)])
+
+gg1 <- netAnalysis_signalingChanges_scatter(cellchat, idents.use = "myeloid")
+#> Visualizing differential outgoing and incoming signaling changes from NL to LS
+#> The following `from` values were not present in `x`: 0
+#> The following `from` values were not present in `x`: 0, -1
+gg2 <- netAnalysis_signalingChanges_scatter(cellchat, idents.use = "iCAF")
+gg3 <- netAnalysis_signalingChanges_scatter(cellchat, idents.use = "mCAF")
+gg4 <- netAnalysis_signalingChanges_scatter(cellchat, idents.use = "epithelial/cancer cell")
+gg1
+gg2
+gg3
+gg4
+#> Visualizing differential outgoing and incoming signaling changes from NL to LS
+#> The following `from` values were not present in `x`: 0, 2
+#> The following `from` values were not present in `x`: 0, -1
+
+p = patchwork::wrap_plots(plots = list(gg2,gg3))
+
+par(mfrow=c(1,2))
+print(p)
+
+pdf(file = paste0(outpath,"2_CAFs/cellchat_reftypes/cellchat_pathways_2D.pdf"), width = 7, height = 7)
+print(list(gg2,gg3))
+dev.off()
+
+
+pdf(file = paste0(outpath,"2_CAFs/cellchat_reftypes/cellchat_pathways_2D_epithelial.pdf"), width = 7, height = 7)
+print(gg4)
+dev.off()
+
+
+```
+
+## Figure 3: Myeloid cells
+
+In this figure, I want to describe various myeloid cell populations and see how they are changed in IBC.
+
+```{r myeloid_subclustering}
+load(file = '../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/SKref_IBC_balanced_named_CAFs.Rdata')
+
+# see the current cell types
+table(SKref_IBC_balanced$minor_celltype)
+
+# set identities for subclustering
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$minor_celltype
+Idents(SKref_IBC_balanced) = fct_relevel(Idents(SKref_IBC_balanced), "myeloid", after = 0)
+
+# plot umap with only a colour for myeloid cells
+cols = c(cell_color_marker$colour[which(cell_color_marker$celltype == "myeloid")],rep("grey", times = length(levels(SKref_IBC_balanced))-1) ) # only put the correct colour for myeloid, keep the rest grey
+p = DimPlot(SKref_IBC_balanced, cols=cols, label = F) + ggtitle("Myeloid Cells") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p,filename =  paste0(outpath,"3_myeloid/01a_myeloid_coloured_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# perform the sublcustering
+SKref_IBC_balanced = FindSubCluster(SKref_IBC_balanced, cluster = 'myeloid', graph.name = 'SCT_snn', subcluster.name = 'myeloid_subcluster', resolution = 0.1 )
+
+# see the results
+table(SKref_IBC_balanced$myeloid_subcluster)
+SKref_IBC_balanced$myeloid_subcluster = factor(SKref_IBC_balanced$myeloid_subcluster, levels = c(paste0('myeloid_', 0:2), levels(SKref_IBC_balanced$minor_celltype)))
+cols = c('lightgreen', 'green', 'darkgreen',rep("grey", times = 8) )
+# UMAP for subclustering on full umap
+p = DimPlot(SKref_IBC_balanced, group.by = "myeloid_subcluster", cols=cols, label = F) + ggtitle("Myeloid subclusters")+
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"3_myeloid/01_myeloid_subclusters_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# UMAP for breast cancer type on full umap
+p = DimPlot(SKref_IBC_balanced, group.by = "bc_type", label = F) + ggtitle("Breast Cancer Type")+
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"3_myeloid/01b_bc_type_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# find markers for all clusters, to see if B cells are indeed B cells, and if there are any pDCs anywhere
+Idents(SKref_IBC_balanced) = SKref_IBC_balanced$myeloid_subcluster
+myeloid_markers = FindAllMarkers(SKref_IBC_balanced)
+
+# library(enrichR)
+# for(clust in levels(SKref_IBC_balanced$myeloid_subcluster)){
+# genes <- myeloid_markers %>%
+#   group_by(cluster) %>%
+#   slice_max(n = 100, order_by = avg_log2FC) %>% filter(cluster == clust) %>% .$gene
+# 
+# ps = list()
+# # Retrieve the enriched terms.
+# enriched_terms <- enrichR::enrichr(genes, 'Azimuth_Cell_Types_2021')
+# p = enrichR::plotEnrich(enriched_terms$Azimuth_Cell_Types_2021) + ggtitle(paste0('Azimuth ', clust))
+# print(p)
+# ps[[paste0(clust,"_azimuth")]] = p
+# # save the plots
+# for(pl in 1:length(ps)){
+# pdf(paste0(outpath,"3_myeloid/subsets_term_enrichment/", gsub("/", "", clust), "_enriched_terms", ".pdf"))
+# print(ps[[pl]])
+# dev.off()
+# }
+# }
+# 
+# 
+
+
+```
+
+Create a dataset of only myeloid cells, to recluster them
+
+```{r subset_reculster_myeloid}
+ myeloid = subset(SKref_IBC_balanced, subset = minor_celltype == 'myeloid')
+ 
+ # sctransform and recluster with harmony batch correction
+ myeloid <- SCTransform(myeloid, vst.flavor = "v2", verbose = FALSE) %>%
+     RunPCA(npcs = 30, verbose = FALSE) %>%
+     harmony::RunHarmony(group.by.vars = 'study') %>%
+     RunUMAP(reduction = "harmony", dims = 1:30, verbose = FALSE) %>%
+     FindNeighbors(reduction = "harmony", dims = 1:30, verbose = FALSE)
+ 
+ myeloid = FindClusters(myeloid, resolution = 0.5, verbose = T)
+
+#plot the clustering
+p = DimPlot(myeloid, label = T, repel = T) + ggtitle("Unsupervised Clustering") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"3_myeloid/02a_myeloid_only_unsupervised_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Breast Cancer Type UMAP
+p = DimPlot(myeloid, label = T, repel = T, group.by = 'bc_type') + ggtitle("Breast Cancer Type") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"3_myeloid/02b_myeloid_only_bctype_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Study UMAP
+p = DimPlot(myeloid, label = T, repel = T, group.by = 'study', cols = 'Paired') + ggtitle("Study") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"3_myeloid/02c_myeloid_only_study_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# nebulosa Plot for top markers
+p = SCpubr::do_NebulosaPlot(myeloid, features = c("ALDOA", "NFKB1"))
+ggsave(plot = p, paste0(outpath,"3_myeloid/03_Nebulosa_ALDOA_NFKB1.pdf"), width = 8, height = 6)
+print(p)
+
+
+
+
+# assess sub-cluster identities
+# markers from Figure 1 of https://www.sciencedirect.com/science/article/pii/S1471490622000941?via%3Dihub#f0005 
+
+# Mph_sigs = list(
+# inflam = c('IL1B', "CCL3", paste0("CXCL", 1:5)),
+# IFN = c(grep("IFNRG", rownames(myeloid), value = T), "IDO", "ISG15", paste0("CXCL", c(8,9,10))),
+# Reg = c("ARG1", "MRC1", "CD274", "CX3CR1"),
+# Prolif = c("MKI67","CDK1"),
+# RTM = c("LYVE1", "HES1", "FOLR2"),
+# Angio = c("VEGFA","SPP1"),
+# LA = c("APOC1", "APOE","ACP5","FABP5")
+# )
+# 
+# myeloid = AddModuleScore(myeloid, features = Mph_sigs, name = "Mph_scores")
+# names(myeloid@meta.data)[which(names(myeloid@meta.data) %like% "Mph_scores")] = names(Mph_sigs)
+# 
+# SCpubr::do_NebulosaPlot(myeloid, features = names(Mph_sigs))
+  
+```
+
+Integrate with a published dataset of various macrophage populations
+
+```{r mnp_integration}
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/3_myeloid/myeloid_seurat.Rdata")
+MNPverse = read_rds("../data/08_pan_analysis/230713_plots_figure_outline_IBC/3_myeloid/reference_datasets/2021_MNP_Verse.RDS")
+table(MNPverse$Clusters)
+
+DefaultAssay(MNPverse) = 'integrated'
+DefaultAssay(myeloid) = 'RNA'
+
+anchors <- FindTransferAnchors(reference = MNPverse, query = myeloid,
+    dims = 1:30, reference.reduction = "pca", features = rownames(MNPverse)[rownames(MNPverse) %in% rownames(myeloid)]) # use only shared features
+predictions <- TransferData(anchorset = anchors, refdata = MNPverse$Clusters,
+    dims = 1:30)
+myeloid$MNP_predictions <- predictions$predicted.id
+
+save(myeloid, file =  "../data/08_pan_analysis/230713_plots_figure_outline_IBC/3_myeloid/myeloid_seurat.Rdata")
+
+
+p = DimPlot(myeloid, label = T, repel = T, group.by = "MNP_predictions") + ggtitle("MNP-Verse Cell Types") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"3_myeloid/04_myeloid_only_MNP_predictions_umap.pdf"), width = 6, height = 8)
+print(p)
+
+
+#pheatmap::pheatmap(table(myeloid$MNP_predictions, Idents(myeloid)), display_numbers = T)
+
+
+# clusters 
+
+  
+```
+
+```{r reduce_to_major_myeloid_populations}
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/3_myeloid/myeloid_seurat.Rdata")
+load( file =  paste0(outpath,"3_myeloid/myeloid_seurat.Rdata"))
+
+
+myeloid = subset(myeloid, subset = MNP_predictions == "T cell doublets ", invert = T)
+myeloid = FindNeighbors(myeloid) # needs to be repeated after subsetting
+
+table(myeloid$MNP_predictions, myeloid$bc_type)
+myeloid$major_myeloid = NA
+myeloid$major_myeloid = ifelse(myeloid$MNP_predictions %like% 'Macrophage', 'classical TAMs', myeloid$major_myeloid)
+myeloid$major_myeloid = ifelse(myeloid$MNP_predictions %like% 'DC', 'DC', myeloid$major_myeloid)
+myeloid$major_myeloid = ifelse(myeloid$MNP_predictions == 'CD16- Mono-16', 'inflammatory TAMs', myeloid$major_myeloid)
+myeloid$major_myeloid = ifelse(myeloid$MNP_predictions == 'CD16+ Mono', 'inflammatory TAMs', myeloid$major_myeloid)
+myeloid$major_myeloid = ifelse(myeloid$MNP_predictions == 'CD16- Mono-21', 'classical TAMs', myeloid$major_myeloid)
+myeloid$major_myeloid = ifelse(myeloid$MNP_predictions == 'Proliferating cells', 'proliferating cells', myeloid$major_myeloid)
+
+
+table(myeloid$MNP_predictions, myeloid$major_myeloid, useNA = 'ifany')
+
+save(myeloid, file = "../data/12_IBC_manuscript/data_objects/3_myeloid/myeloid_seurat.Rdata")
+```
+
+```{r MoMAc, fig.height=8, fig.width=10}
+momac = subset(myeloid, subset = major_myeloid %in% c("DC", "proliferating cells"), invert = T)
+
+momac_verse = read_rds("../data/08_pan_analysis/230713_plots_figure_outline_IBC/3_myeloid/reference_datasets/2021_MoMac_VERSE.RDS")
+table(momac_verse$Clusters)
+
+#subset reference to relevant cells
+momac_verse_bc = subset(momac_verse, subset = Status == "Cancer" & Tissue == "Breast")
+momac_verse_bc = subset(momac_verse_bc, subset = Clusters %in% c("Proliferating cells -10","Tcell doublets -9", "DC2/DC3 -14"), invert = T)
+
+DefaultAssay(momac_verse_bc) = 'integrated'
+DefaultAssay(momac) = 'RNA'
+
+anchors <- FindTransferAnchors(reference = momac_verse_bc, query = momac,
+    dims = 1:30, reference.reduction = "pca", features = rownames(momac_verse_bc)[rownames(momac_verse_bc) %in% rownames(momac)]) # use only shared features
+predictions <- TransferData(anchorset = anchors, refdata = momac_verse_bc$Clusters,
+    dims = 1:30)
+momac$momac_predictions <- predictions$predicted.id
+
+
+
+# dimplot
+ # sctransform and recluster with harmony batch correction
+ momac <- SCTransform(momac, vst.flavor = "v2", verbose = FALSE) %>%
+     RunPCA(npcs = 30, verbose = FALSE) %>%
+     harmony::RunHarmony(group.by.vars = 'study') %>%
+     RunUMAP(reduction = "harmony", dims = 1:30, verbose = FALSE) %>%
+     FindNeighbors(reduction = "harmony", dims = 1:30, verbose = FALSE)
+ 
+ momac = FindClusters(momac, resolution = 0.2, verbose = T)
+
+ DimPlot(momac, label = T, repel = T, cols = "Paired") + ggtitle("Unsupervised Clustering")
+  DimPlot(momac, label = T, repel = T, cols = "Paired", group.by = "momac_predictions") + ggtitle("Momac predictions")
+ 
+ save(momac, anchors, file = "../data/tmp/momac_integration_tmp.Rdata")
+
+ 
+
+
+# reduce number of clusters
+table(momac$momac_predictions)
+
+momac$momacs_major = momac$momacs_major %>% gsub(pattern = "\\s-\\d*", replacement = "") %>% as.factor
+
+
+ #plot the clustering
+table(momac$SCT_snn_res.0.2, momac$momacs_major)
+
+DimPlot(momac, label = T, repel = T) + ggtitle("Unsupervised Clustering")
+DimPlot(momac, label = T, repel = T, group.by = "bc_type") + ggtitle("IBC/nIBC")
+DimPlot(momac, label = T, repel = T, group.by = "momacs_major", pt.size = 1, cols = "Paired") + ggtitle("MoMac-verse predictions")
+SCpubr::do_NebulosaPlot(momac, viridis_color_map = "C", features = c("IL1B"))
+#SCpubr::do_NebulosaPlot(momac, viridis_color_map = "C", features = c("CD14", "FCGR3A", "CD68", "ITGAM", "IL1B","HLA-B", "CSF1", "SIGLEC1", "CCL8"))
+
+
+ momac$momacs_major
+ 
+ # also add naming to full myeloid dataset
+   tmp = data.frame(cells = colnames(myeloid), cell_type =  myeloid$major_myeloid)
+ tmp2 =  data.frame(cells = colnames(momac), cell_type = momac$momacs_major)
+ tmp = left_join(tmp, tmp2, by = 'cells')
+ tmp
+ 
+ momac_types_vc = coalesce( tmp$cell_type.y, tmp$cell_type.x)
+ 
+ momac_types_vc = droplevels(momac_types_vc)
+ myeloid$momacs_major = momac_types_vc
+```
+
+
+
+
+compare the myeloid subtype abundances between IBC and NST
+
+```{r Fig 2C_myeloid_proportions}
+# myeloid cell type proportions
+
+# subset to only my data, to have frequencies more comparable
+#myeloid_full = myeloid
+#myeloid = subset(myeloid, subset = study == 'SK')
+
+
+myeloid$bc_type_sample = paste(myeloid$bc_type, myeloid$sample, sep = '_')
+
+
+proportions <- as.data.table(prop.table(x=table(myeloid$bc_type_sample,myeloid$MNP_predictions), margin=1))
+colnames(proportions) <- c("sample", "cluster", "proportion")
+proportions$bc_type = ifelse(proportions$sample %like% "IBC", "IBC", "NST")
+proportions$cluster <- factor(proportions$cluster, levels = levels(as.factor(myeloid$MNP_predictions)))
+#sample.levels <- levels(factor(proportions$sample))
+#proportions$sample <- factor(proportions$sample, levels = sample.levels[c(1,5:9,14,2:4,10:13)])
+
+
+#mycolours = c(myCAF = "darkblue", `Reference` = "darkred")
+proportions$bc_type = factor(proportions$bc_type, levels = c('IBC', 'NST'))
+
+library(ggpubr)
+p <- ggplot(proportions, aes(x = bc_type, y = proportion)) +
+  geom_boxplot(outlier.alpha = 0) + facet_wrap(~cluster, nrow = 2) +
+  geom_jitter(aes(color = bc_type)) +
+#  scale_colour_manual(values = mycolours) +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + 
+  theme(axis.title.x=element_blank(), 
+        axis.ticks.x = element_blank(), panel.background = element_blank(), axis.text.x = element_blank())+
+  ggtitle(element_blank()) + ylab("Cell type proportion per sample [%]")
+p
+ggsave(paste0(outpath,"3_myeloid/myeloid_proportions.pdf"), width = 8, height = 6)
+
+# what's the difference between the types of monocytes and macrophages, where expression is different?
+
+monocyte_markers <- FindMarkers(myeloid, ident.1 = "CD16- Mono-16", ident.2 = "CD16- Mono-21", group.by = "MNP_predictions")
+
+EnhancedVolcano::EnhancedVolcano(monocyte_markers, lab = rownames(monocyte_markers), x = 'avg_log2FC', y = 'p_val_adj')
+ggsave(paste0(outpath,"3_myeloid/CD16-_monocytes_volcano.pdf"), width = 6, height = 8)
+
+
+
+# more generally, what is the difference between IBC and non-IBC myeloid cells?
+myeloid_general_markers <- FindMarkers(myeloid, ident.1 = "IBC", ident.2 = "NST", group.by = "bc_type")
+
+EnhancedVolcano::EnhancedVolcano(myeloid_general_markers, lab = rownames(myeloid_general_markers), x = 'avg_log2FC', y = 'p_val_adj')
+ggsave(paste0(outpath,"3_myeloid/all_myeloid_volcano.pdf"), width = 8, height = 8)
+
+
+```
+
+Find enriched terms for myeloid populations that are differentially abundant
+
+```{r monocyte_gsea}
+library(msigdbr)
+require(DOSE)
+library(clusterProfiler)
+
+library(pathfindR.data)
+
+
+h_t2g <- msigdbr(species = "Homo sapiens", category = "H") %>% 
+  dplyr::select(gs_name, gene_symbol)
+h_t2g$gs_name = gsub("HALLMARK_", "", h_t2g$gs_name)
+curated_t2g <- msigdbr(species = "Homo sapiens", category = "C2") %>% 
+  dplyr::select(gs_name, gene_symbol)
+#tf_t2g = msigdbr(species = "human", category = "C3") %>% filter(gs_subcat %like% "TFT") %>% dplyr::distinct(gs_name, gene_symbol) %>% as.data.frame()
+#mirna_t2g = msigdbr(species = "human", category = "C3") %>% filter(gs_subcat %like% "MIR") %>% dplyr::distinct(gs_name, gene_symbol) %>% as.data.frame()
+#onco_t2g <- msigdbr(species = "Homo sapiens", category = "C6") %>% dplyr::select(gs_name, gene_symbol)
+KEGG_t2g = tibble::enframe(pathfindR.data::kegg_genes) %>% unnest(cols = "value")
+tmp = data.frame(name = names(pathfindR.data::kegg_descriptions), gs_name = pathfindR.data::kegg_descriptions)
+KEGG_t2g = left_join(KEGG_t2g, tmp, by = "name")
+KEGG_t2g$name = NULL
+names(KEGG_t2g) = c("gene_symbol", "gs_name")
+KEGG_t2g = KEGG_t2g[,c(2,1)]
+
+reactome_t2g = tibble::enframe(pathfindR.data::reactome_genes) %>% unnest(cols = "value")
+tmp = data.frame(name = names(pathfindR.data::reactome_descriptions), gs_name = pathfindR.data::reactome_descriptions)
+reactome_t2g = left_join(reactome_t2g, tmp, by = "name")
+reactome_t2g$name = NULL
+names(reactome_t2g) = c("gene_symbol", "gs_name")
+reactome_t2g = reactome_t2g[,c(2,1)]
+
+
+
+GO_t2g = tibble::enframe(pathfindR.data::go_all_genes) %>% unnest(cols = "value")
+tmp = clusterProfiler::go2term(names(pathfindR.data::go_all_genes))
+names(tmp) = c("name", "gs_name")
+GO_t2g = left_join(GO_t2g, tmp, by = "name")
+GO_t2g$name = NULL
+names(GO_t2g) = c("gene_symbol", "gs_name")
+GO_t2g = GO_t2g[,c(2,1)]
+
+
+
+t2glist <- list(h_t2g, curated_t2g, KEGG_t2g, reactome_t2g, GO_t2g)
+names(t2glist) <- c("Hallmark", "C2_curated", "KEGG", "reactome", "GO")
+
+create_gsea_colplot <- function(namedLFCvector, t2g, setname, samplename){
+  gse_out  <- GSEA(namedLFCvector, TERM2GENE = t2g)
+  gsea_nes <- gse_out@result %>% select(ID, NES, p.adjust) %>% slice_max(NES, n=5) %>% arrange(dplyr::desc(NES))
+  gsea_nes <- rbind(gsea_nes, gse_out@result %>% select(ID, NES, p.adjust) %>% slice_min(NES, n=5) %>% arrange(dplyr::desc(NES)))
+  gsea_nes$group <- samplename
+  gsea_bar <- ggplot(gsea_nes, aes(y = ID, x= NES, fill= -log10(p.adjust))) + 
+    geom_col() +
+    ggplot2::ggtitle(setname) +
+    scale_fill_gradient(low="blue", high="red", name = "-log10 adjusted p-value") + 
+    #geom_text(aes(label=round(NES, 2) )) +
+    theme_bw() + theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) + 
+    theme(panel.border = element_blank())+ ylab("") + xlab("") +
+    scale_y_discrete(limits = rev(gsea_nes$ID))
+  ggsave(gsea_bar, filename = paste0(outpath,"3_myeloid/ibc_vs_nst_gsea/GSEA_", samplename, "_", setname, ".pdf"), dpi = "retina")
+  print(gsea_bar)
+}
+
+dir.create(paste0(outpath,'3_myeloid/ibc_vs_nst_gsea/'), recursive = T)
+
+tmp = myeloid_general_markers %>% dplyr::arrange(desc(avg_log2FC)) %>% dplyr::select(avg_log2FC)
+gseaIN = tmp$avg_log2FC
+names(gseaIN) = rownames(tmp)
+
+samplename = 'myeloid_general'
+for (setname in names(t2glist)){
+  t2g <- t2glist[[setname]]
+  create_gsea_colplot(gseaIN, t2g = t2g, setname = setname, samplename = "CD16- monocytes")
+}
+
+```
+
+```{r pathfindR_analysis}
+save(monocyte_markers, file = paste0(outpath, '3_myeloid/cd16-monocyte_markers.Rdata'))
+#--> download and run enrichment locally, since this flippin' Rstudio server won't install the package
+
+
+```
+
+## Figure 4: T Cells
+
+```{r Subcluster}
+load(file = '../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/SKref_IBC_balanced_named_CAFs.Rdata')
+
+
+# set identities for subclustering
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$minor_celltype
+Idents(SKref_IBC_balanced) = fct_relevel(Idents(SKref_IBC_balanced), "T/NK cell", after = 0)
+
+# plot umap with only a colour for T/NK cell cells
+cols = c(cell_color_marker$colour[which(cell_color_marker$celltype == "T/NK cell")],rep("grey", times = length(levels(SKref_IBC_balanced))-1) ) # only put the correct colour for T/NK cell, keep the rest grey
+p = DimPlot(SKref_IBC_balanced, cols=cols, label = F) + ggtitle("T/NK Cells") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p,filename =  paste0(outpath,"4_T_NK/01a_T_NK_coloured_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# perform the sublcustering
+SKref_IBC_balanced = FindSubCluster(SKref_IBC_balanced, cluster = 'T/NK cell', graph.name = 'SCT_snn', subcluster.name = 'T_NK_subcluster', resolution = 0.1 )
+
+# see the results
+table(SKref_IBC_balanced$T_NK_subcluster)
+
+# set the levels and colours for factor
+SKref_IBC_balanced$T_NK_subcluster = as.factor(SKref_IBC_balanced$T_NK_subcluster)
+SKref_IBC_balanced$T_NK_subcluster = factor(SKref_IBC_balanced$T_NK_subcluster, 
+                                            levels = c(paste0('T/NK cell_', 0:2), levels(SKref_IBC_balanced$T_NK_subcluster)[-length(levels(SKref_IBC_balanced$T_NK_subcluster))+2:-length(levels(SKref_IBC_balanced$T_NK_subcluster))]))  #use negative indexing to exclude the last (i.e. newly assigned factor levels of the subclustering)
+                                            
+cols = c('lightblue', 'blue', 'darkblue',rep("grey", times = length(levels(SKref_IBC_balanced$T_NK_subcluster))-3 ))
+
+
+# UMAP for subclustering on full umap
+p = DimPlot(SKref_IBC_balanced, group.by = "T_NK_subcluster", cols=cols, label = F) + ggtitle("T/NK cell subclusters")+
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"4_T_NK/01_T_NK_subclusters_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# UMAP for breast cancer type on full umap
+p = DimPlot(SKref_IBC_balanced, group.by = "bc_type", label = F) + ggtitle("Breast Cancer Type")+
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"4_T_NK/01b_bc_type_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# find markers for all clusters
+# Idents(SKref_IBC_balanced) = SKref_IBC_balanced$T_NK_subcluster
+# T_NK_markers = FindAllMarkers(SKref_IBC_balanced)
+# save(T_NK_markers, file = paste0(outpath,"4_T_NK/T_NK_markers.Rdata"))
+
+```
+
+Create a dataset of only T/NK cells, to recluster them
+
+```{r subset_reculster_T_NK}
+ T_NK = subset(SKref_IBC_balanced, subset = minor_celltype == 'T/NK cell')
+ 
+ # sctransform and recluster with harmony batch correction
+ T_NK <- SCTransform(T_NK, vst.flavor = "v2", verbose = FALSE) %>%
+     RunPCA(npcs = 30, verbose = FALSE) %>%
+     harmony::RunHarmony(group.by.vars = 'study') %>%
+     RunUMAP(reduction = "harmony", dims = 1:30, verbose = FALSE) %>%
+     FindNeighbors(reduction = "harmony", dims = 1:30, verbose = FALSE)
+ 
+ T_NK = FindClusters(T_NK, resolution = 0.5, verbose = T)
+
+#plot the clustering
+p = DimPlot(T_NK, label = T, repel = T) + ggtitle("Unsupervised Clustering") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"4_T_NK/02a_T_NK_only_unsupervised_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Breast Cancer Type UMAP
+p = DimPlot(T_NK, label = T, repel = T, group.by = 'bc_type') + ggtitle("Breast Cancer Type") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"4_T_NK/02b_T_NK_only_bctype_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Study UMAP
+p = DimPlot(T_NK, label = T, repel = T, group.by = 'study', cols = 'Paired') + ggtitle("Study") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"4_T_NK/02c_T_NK_only_study_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# nebulosa Plot for top markers
+# p = SCpubr::do_NebulosaPlot(T_NK, features = c("ALDOA", "NFKB1"))
+# ggsave(plot = p, paste0(outpath,"4_T_NK/03_Nebulosa_ALDOA_NFKB1.pdf"), width = 8, height = 6)
+# print(p)
+```
+
+```{r tietscher_integration}
+load("/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/05_reference_datasets/Tietscher_etal_NatComm_2023_BC_TCell/TCell_ref_tietscher.Rdata")
+
+table(tcellref.combined.sct$Tcell_cluster)
+table(tcellref.combined.sct$Tcell_metacluster)
+table(tcellref.combined.sct$Tcell_metacluster,tcellref.combined.sct$Tcell_cluster)
+
+# drop 'none' and 'unassigned' levels
+tcellref.combined.sct = subset(tcellref.combined.sct, subset  = Tcell_metacluster == 'none', invert = T )
+tcellref.combined.sct = subset(tcellref.combined.sct, subset  = Tcell_metacluster == 'unassigned', invert = T )
+table(tcellref.combined.sct$Tcell_metacluster)
+
+
+DefaultAssay(tcellref.combined.sct) = 'integrated'
+DefaultAssay(T_NK) = 'SCT'
+
+tcellref.combined.sct = RunPCA(tcellref.combined.sct, npcs = 30, verbose = F)  %>%
+     harmony::RunHarmony(group.by.vars = 'sample')
+
+
+anchors <- FindTransferAnchors(reference = tcellref.combined.sct, query = T_NK,
+    dims = 1:30, reference.reduction = "harmony", features = rownames(tcellref.combined.sct)[rownames(tcellref.combined.sct) %in% rownames(T_NK)]) # use only shared features
+
+
+#lvls = unique(tcellref.combined.sct$Tcell_metacluster)[-which(unique(tcellref.combined.sct$Tcell_metacluster) == "unassigned" | unique(tcellref.combined.sct$Tcell_metacluster) == "none")]
+#tcellref.combined.sct$Tcell_metacluster = factor(tcellref.combined.sct$Tcell_metacluster, levels = lvls)
+#subset = !is.na(tcellref.combined.sct$Tcell_metacluster)
+#tcellref.combined.sct = subset(tcellref.combined.sct, cells  = colnames(tcellref.combined.sct)[subset] )
+#sum(is.na(tcellref.combined.sct$Tcell_metacluster))
+#table(tcellref.combined.sct$Tcell_metacluster)
+
+# predict
+predictions <- TransferData(anchorset = anchors, refdata = tcellref.combined.sct$Tcell_metacluster,
+    dims = 1:30)
+T_NK$Tref_predictions <- predictions$predicted.id
+
+table(T_NK$Tref_predictions)
+
+save(T_NK, file =  paste0(outpath,"4_T_NK/T_NK_seurat.Rdata"))
+
+
+p = DimPlot(T_NK, label = T, repel = T, cols = "Blues", group.by = "Tref_predictions") + ggtitle("T/NK Reference Cell Types") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"4_T_NK/04_T_NK_only_ref_predictions_umap.pdf"), width = 6, height = 8)
+print(p)
+
+
+
+# nebulosa Plot for top markers
+p = SCpubr::do_NebulosaPlot(T_NK, features = c("FOXP3", "CD8A", "CD4"))
+ggsave(plot = p, paste0(outpath,"4_T_NK/03_Nebulosa_FOXP3_CD8A_CD4.pdf"), width = 8, height = 6)
+print(p)
+
+  
+```
+
+compare the T_NK subtype abundances between IBC and NST
+
+```{r Fig 2C_T_NK_proportions}
+# T_NK cell type proportions
+
+# subset to only my data, to have frequencies more comparable
+#T_NK_full = T_NK
+#T_NK = subset(T_NK, subset = study == 'SK')
+
+
+T_NK$bc_type_sample = paste(T_NK$bc_type, T_NK$sample, sep = '_')
+
+
+proportions <- as.data.table(prop.table(x=table(T_NK$bc_type_sample,T_NK$Tref_predictions), margin=1))
+colnames(proportions) <- c("sample", "cluster", "proportion")
+proportions$bc_type = ifelse(proportions$sample %like% "IBC", "IBC", "NST")
+proportions$cluster <- factor(proportions$cluster, levels = levels(as.factor(T_NK$Tref_predictions)))
+#sample.levels <- levels(factor(proportions$sample))
+#proportions$sample <- factor(proportions$sample, levels = sample.levels[c(1,5:9,14,2:4,10:13)])
+
+
+#mycolours = c(myCAF = "darkblue", `Reference` = "darkred")
+proportions$bc_type = factor(proportions$bc_type, levels = c('IBC', 'NST'))
+
+library(ggpubr)
+p <- ggplot(proportions, aes(x = bc_type, y = proportion)) +
+  geom_boxplot(outlier.alpha = 0) + facet_wrap(~cluster, nrow = 2) +
+  geom_jitter(aes(color = bc_type)) +
+#  scale_colour_manual(values = mycolours) +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + 
+  theme(axis.title.x=element_blank(), 
+        axis.ticks.x = element_blank(), panel.background = element_blank(), axis.text.x = element_blank())+
+  ggtitle(element_blank()) + ylab("Cell type proportion per sample [%]")
+p
+ggsave(paste0(outpath,"4_T_NK/T_NK_proportions.pdf"), width = 8, height = 6)
+```
+
+```{r T_Cell_heatmaps}
+#these are not actually used for the figure draft currently, but the heatmap from the chunk below
+
+### feature lists (Tietscher et al nat comms 2023) #########
+
+
+generalT = c("CD3E", "CD3G", "CD3D", "CD8A", "CD4", "CD69", "CD27", "TRAC", "TRBC1", "TRBC2", "TRDC", "TRGC1", "TRGC2")
+
+Treg = c("FOXP3", "CCR8", "IL1RL1", "IL2RA", "IL1R2", "CD177", "TNFRSF8", "TNFRSF4", "TNFRSF9", "TNFRSF18" )
+
+Tfh = c("CXCL13", "IGFL2", "NR3C1", "CD200", "CPM", "GNG4", "CHN1", "ITM2A", "CXCR5", "PDCD1", "BTLA", "SH2D1A", "CD40LG", "IL21")
+
+Tnaive = c("CCR7")
+
+prolif = c("HIST1H4C", "MKI67", "TUBB", "STMN1")
+
+NK = c('NCAM1', 'NCR1', 'SELL', 'KLRB1', 'KLRC1', 'KLRD1', 'FCGR3A', 'AREG', 'GNLY', 'PRF1')
+
+others = c('BATF', 'IRF4', 'TOX', 'TCF7')
+
+
+
+tumorreactivity = c("TCF7", "PDCD1", "LAG3", "HAVCR2", "CTLA4", "TNFRSF9", "TNFRSF18", "ENTPD1", "ITGAE", "CXCL13")
+
+featurelist = list("General T Cell Markers" = generalT, "Tumor Reactivity" = tumorreactivity, 'Treg Markers' = Treg, 'Th Markers' = Tfh, 'Naive T Cell Markers' = Tnaive, 'Proliferation Markers' = prolif, 'NK Markers' = NK, 'Other Markers' = others)
+
+# heatmaps
+#head(T_NK@meta.data)
+
+#Idents(T_NK) = T_NK$Tref_predictions
+
+#DoHeatmap(T_NK, features = Treg, size = 3, draw.lines = FALSE)
+
+DefaultAssay(T_NK) = "RNA"
+T_NK = NormalizeData(T_NK)
+T_NK = ScaleData(T_NK)
+
+
+cluster.averages <- AverageExpression(object = T_NK, group.by = "Tref_predictions", assays = "RNA", slot = "scale.data",return.seurat = TRUE)
+
+for(f in names(featurelist)){
+ p = DoHeatmap(object = cluster.averages, assay = "RNA", slot = "scale.data",features = featurelist[[f]], size = 3, draw.lines = FALSE, angle=90) + scale_fill_gradient(low = "darkblue", high = "yellow",limits=c(-0.5,2) ) + ggtitle(f)
+
+ print(p)
+}
+
+
+```
+
+```{r heatmapv2_normalised}
+# heatmap with normalised mean counts (code from Tietscher, S., Wagner, J., Anzeneder, T. et al. A comprehensive single-cell map of T cell exhaustion-associated immune environments in human breast cancer. Nat Commun 14, 98 (2023). https://doi.org/10.1038/s41467-022-35238-w) ####
+
+features_short <- c("CD3E", "CD3G", "CD3D", "CD8A", "CD4", "CD69", "CD27", "TRAC", "TRBC1", "TRBC2", "TRDC", "TRGC1", "TRGC2", # general
+                    "FOXP3", 'CCR8', 'IL1RL1', 'IL2RA', 'IL1R2', 'CD177', 'TNFRSF8', 'TNFRSF4', 'TNFRSF9', 'TNFRSF18', # Treg
+                    "CCR7", # naive
+                    "CXCL13", "IGFL2", "NR3C1", "CD200", "CPM", "GNG4", "CHN1", "ITM2A", "CXCR5", "PDCD1", "BTLA", "SH2D1A", "CD40LG", "IL21", #Tfh
+                    "HIST1H4C", "MKI67", "TUBB", "STMN1", # proliferating
+                    "NCAM1", "NCR1", "SELL", "KLRB1","KLRC1", "KLRD1", "FCGR3A", "AREG", "GNLY", "PRF1", # NK
+                    "BATF", "IRF4", "TOX", "TCF7")
+#Calculate cluster averages
+
+
+T_NK = NormalizeData(T_NK, normalization.method = 'LogNormalize', assay = 'RNA')
+averageexp <- AverageExpression(object = T_NK, group.by = 'T_NKtypes', return.seurat = FALSE, assays = "RNA", slot = "data")
+averageexpmatrix <- as.matrix(averageexp[[1]])
+#Normalize between 0 and 1
+RNA.average.norm <- apply(averageexpmatrix, 1, function(x)(x-min(x))/(max(x)-min(x)))
+RNA.average.znorm <- apply(averageexpmatrix, 1, function(x)(x - mean(x)) / sd(x))
+#just the heatmap
+
+library(ComplexHeatmap)
+library(viridis)
+p = Heatmap(t(subset(RNA.average.norm, select=features_short)), show_row_names = TRUE, row_dend_side = "left", heatmap_legend_param = list(title = "Normalised\nmean counts"), col=viridis(100), cluster_rows = FALSE, cluster_columns=FALSE, row_names_side = "left", column_names_side = "top", column_names_rot = 90, column_dend_side = "bottom")
+p
+
+pdf(file = paste0(outpath,"4_T_NK/04_heatmap_normalised.pdf"), width = 6, height = 10)
+p
+dev.off()
+
+```
+
+```{r LFC_cytotoxicity genes}
+Idents(T_NK) = T_NK$bc_type
+
+toxmarkers = c("GZMA", "GZMB", "GZMH", "GZMK", "GNLY", "PRF1", "FASLG", "TNF", "IFNG")
+
+
+
+#ctox = subset(T_NK,  Tref_predictions == "cytotoxic")
+
+#ctox = subset(T_NK, subset = Tref_predictions == "CD8_exhausted" | Tref_predictions == "cytotoxic" |Tref_predictions == "NK" | Tref_predictions =="NK_activated" | Tref_predictions == "NKT")
+
+
+IBC_vs_NST_tox_markers = FindMarkers(T_NK, assay = 'SCT', ident.1 = "IBC", ident.2 = 'NST', features = toxmarkers, min.pct = 0, logfc.threshold = 0, test.use = "wilcox")
+
+IBC_vs_NST_tox_markers$gene = factor(rownames(IBC_vs_NST_tox_markers), levels = rev(toxmarkers))
+
+#plot
+ggplot(IBC_vs_NST_tox_markers, aes(x = avg_log2FC, y = gene, fill = -log10(p_val_adj))) + geom_col()
+
+
+
+
+#  # by patient (as they do in Tietscher et al)
+#  table(T_NK$patient)
+#  
+#  avg_expr_pid = AverageExpression(T_NK, assays = "RNA", slot = "counts", return.seurat = F, group.by = "patient") 
+#  
+#  avg_expr_pid = avg_expr_pid[["RNA"]] %>% as.data.frame() %>% dplyr::filter(rownames(.) %in% toxmarkers)
+#  
+#  IBC_pids = subset(T_NK, subset = bc_type == "IBC") 
+#  IBC_pids = unique(IBC_pids$patient)
+#  
+#  # create coldata with bc_type
+#  coldata = data.frame(bc_type = ifelse(colnames(avg_expr_pid) %in% IBC_pids, "IBC", "NST"))
+#  
+#  # round values to integers (required for deseq)
+#  avg_expr_pid[] <- lapply(avg_expr_pid, function(x) as.integer(round(x, digits = 0)))
+#  avg_expr_pid
+#  
+#  library(DESeq2)
+#  
+#  dds = DESeqDataSetFromMatrix(countData = avg_expr_pid,
+#                               colData = coldata, 
+#                               design = ~bc_type)
+#  
+#  DESeq(dds)
+```
+
+### T Cell Exhaustion Pseudotime
+
+```{r T_pseudotime}
+#.libPaths('../data/00_raw/00_Rlibs/02_Rlibs_Ouija')
+# install.packages("devtools")
+devtools::install_github("kieranrcampbell/ouija")
+
+load(file =  paste0(outpath,"4_T_NK/T_NK_seurat.Rdata"))
+table(T_NK$Tref_predictions)
+
+cytox = subset(T_NK, subset = Tref_predictions == 'CD8_exhausted' | Tref_predictions == 'cytotoxic')
+table(cytox$Tref_predictions)
+
+library(ouija)
+library(SingleCellExperiment)
+
+cytoxSCE = as.SingleCellExperiment(cytox)
+cytoxSCE
+cytoxSCE = scuttle::logNormCounts(cytoxSCE)
+input = logcounts(cytoxSCE) %>% as.matrix() %>% t()
+input[1:5,1:5]
+
+#subset cells and use only putative marker genes (form Tietscher et al. publication)
+exh_genes = read.csv('00_seurat_accessories/tietscher_etal_pseudotime_input_genes.csv', header = T) %>% .$Gene
+input = input[sample(seq_len(nrow(input)), 200), which(colnames(input) %in% exh_genes)]
+dim(input)
+
+
+#save(input, file = '../data/tmp/ouija_input.Rdata')
+#load(file = '../data/tmp/ouija_input.Rdata')
+# synthetic gene expression data bundled
+oui <- ouija(input)
+pseudotimes <- map_pseudotime(oui)
+
+
+```
+
+## Figure 5: Endothelial Cells
+
+```{r enothelial_subset}
+load(file = '../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/SKref_IBC_balanced_named_CAFs.Rdata')
+
+
+# set identities for subclustering
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$minor_celltype
+Idents(SKref_IBC_balanced) = fct_relevel(Idents(SKref_IBC_balanced), "endothelial", after = 0)
+
+# plot umap with only a colour for endothelial cells
+cols = c(cell_color_marker$colour[which(cell_color_marker$celltype == "endothelial")],rep("grey", times = length(levels(SKref_IBC_balanced))-1) ) # only put the correct colour for endothelial, keep the rest grey
+p = DimPlot(SKref_IBC_balanced, cols=cols, label = F) + ggtitle("endothelial") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p,filename =  paste0(outpath,"5_endothelial/01a_endothelial_coloured_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# perform the sublcustering
+SKref_IBC_balanced = FindSubCluster(SKref_IBC_balanced, cluster = 'endothelial', graph.name = 'SCT_snn', subcluster.name = 'endothelial_subcluster', resolution = 0.1 )
+
+# see the results
+table(SKref_IBC_balanced$endothelial_subcluster)
+
+# set the levels and colours for factor
+SKref_IBC_balanced$endothelial_subcluster = as.factor(SKref_IBC_balanced$endothelial_subcluster)
+SKref_IBC_balanced$endothelial_subcluster = forcats::fct_relevel(SKref_IBC_balanced$endothelial_subcluster, c(paste0('endothelial_', 0:1)), after = Inf )# put new levels to the end
+SKref_IBC_balanced$endothelial_subcluster = factor(SKref_IBC_balanced$endothelial_subcluster, 
+                                            levels = c(paste0('endothelial_', 0:1), levels(SKref_IBC_balanced$endothelial_subcluster)[-length(levels(SKref_IBC_balanced$endothelial_subcluster))+1:-length(levels(SKref_IBC_balanced$endothelial_subcluster))]))  #use negative indexing to exclude the last (i.e. newly assigned factor levels of the subclustering)
+                                            
+cols = c('black', 'darkgrey',rep("lightgrey", times = length(levels(SKref_IBC_balanced$endothelial_subcluster))-2 ))
+
+
+# UMAP for subclustering on full umap
+p = DimPlot(SKref_IBC_balanced, group.by = "endothelial_subcluster", cols=cols, label = F) + ggtitle("endothelial subclusters")+
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"5_endothelial/01_endothelial_subclusters_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# UMAP for breast cancer type on full umap
+p = DimPlot(SKref_IBC_balanced, group.by = "bc_type", label = F) + ggtitle("Breast Cancer Type")+
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"5_endothelial/01b_bc_type_full_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+```
+
+Create a dataset of only endothelials, to recluster them
+
+```{r subset_reculster_endothelial}
+ endothelial = subset(SKref_IBC_balanced, subset = minor_celltype == 'endothelial')
+ 
+ # sctransform and recluster with harmony batch correction
+ endothelial <- SCTransform(endothelial, vst.flavor = "v2", verbose = FALSE) %>%
+     RunPCA(npcs = 30, verbose = FALSE) %>%
+     harmony::RunHarmony(group.by.vars = 'study') %>%
+     RunUMAP(reduction = "harmony", dims = 1:30, verbose = FALSE) %>%
+     FindNeighbors(reduction = "harmony", dims = 1:30, verbose = FALSE)
+ 
+ endothelial = FindClusters(endothelial, resolution = 0.3, verbose = T)
+
+#plot the clustering
+p = DimPlot(endothelial, label = T, repel = T) + ggtitle("Unsupervised Clustering") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"5_endothelial/02a_endothelial_only_unsupervised_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Breast Cancer Type UMAP
+p = DimPlot(endothelial, label = F, repel = T, group.by = 'bc_type') + ggtitle("Breast Cancer Type") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"5_endothelial/02b_endothelial_only_bctype_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Study UMAP
+p = DimPlot(endothelial, label = F, repel = T, group.by = 'study', cols = 'Paired') + ggtitle("Study") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"5_endothelial/02c_endothelial_only_study_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# nebulosa Plot for top markers
+# p = SCpubr::do_NebulosaPlot(T_NK, features = c("ALDOA", "NFKB1"))
+# ggsave(plot = p, paste0(outpath,"5_endothelial/03_Nebulosa_ALDOA_NFKB1.pdf"), width = 8, height = 6)
+
+# print(p)
+```
+
+### Reference-based annotation
+
+Annotate cell clusters based on a reference dataset (tabula sapiens, endothelial compartment)
+
+```{r tabula_sapiens_ref}
+endo_tabula_sapiens_mt = fread('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/05_reference_datasets/tabula_sapiens_endothelial/exprMatrix.tsv.gz', )
+endo_tabula_sapiens_meta = read.table("/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/05_reference_datasets/tabula_sapiens_endothelial/meta.tsv", header=T, sep="\t", as.is=T, row.names=1)
+
+genes = endo_tabula_sapiens_mt[,1][[1]]
+genes = gsub(".+[|]", "", genes)
+endo_tabula_sapiens_mt = data.frame(endo_tabula_sapiens_mt[,-1], row.names=genes)
+
+endo_tabula_sapiens <- CreateSeuratObject(counts = endo_tabula_sapiens_mt, project = "tabula_sapiens_ECs", meta.data=endo_tabula_sapiens_meta)
+
+
+endo_tabula_sapiens = SCTransform(endo_tabula_sapiens, vst.flavor = "v2", verbose = FALSE) %>%
+    RunPCA(npcs = 30, verbose = FALSE)
+
+
+save(endo_tabula_sapiens, file = "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/05_reference_datasets/tabula_sapiens_endothelial/230935_endo_tabula_sapiens.Rdata")
+
+rm(endo_tabula_sapiens_meta, endo_tabula_sapiens_mt)
+```
+
+```{r transfer_ref_labels}
+
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/5_endothelial/endothelial_seurat.Rdata")
+
+table(endo_tabula_sapiens$cell_ontology_class)
+endo_tabula_sapiens
+
+DefaultAssay(endothelial) = 'SCT'
+DefaultAssay(endo_tabula_sapiens) = 'SCT'
+
+anchors <- FindTransferAnchors(reference = endo_tabula_sapiens, query = endothelial,
+    dims = 1:30, reference.reduction = "pca", features = rownames(endo_tabula_sapiens)[rownames(endo_tabula_sapiens) %in% rownames(endothelial)]) # use only shared features
+predictions <- TransferData(anchorset = anchors, refdata = endo_tabula_sapiens$cell_ontology_class,
+    dims = 1:30)
+endothelial$tabulasapiens_predictions <- predictions$predicted.id
+```
+
+```{r}
+table(endothelial$tabulasapiens_predictions)
+
+p = DimPlot(endothelial, label = F, group.by = "tabulasapiens_predictions", cols = 'Paired') + ggtitle("Predicted Cell Type") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+p
+ggsave(plot = p, paste0(outpath,"5_endothelial/02e_reference_predicted_celltype_umap.pdf"), width = 8.5, height = 6, dpi = 900)
+
+pheatmap::pheatmap(table(endothelial$SCT_snn_res.0.3, endothelial$tabulasapiens_predictions))
+pheatmap::pheatmap(table(endothelial$endothelial_subcluster, endothelial$tabulasapiens_predictions))
+
+
+endothelial$endothelial_sublineage = dplyr::recode_factor(endothelial$SCT_snn_res.0.3, 
+                                                          `0` = 'vascular endothelial cell',
+                                                          `1` = 'vascular endothelial cell',
+                                                          `2` = 'vascular endothelial cell',
+                                                          `3` = 'vascular endothelial cell',
+                                                          `4` = 'lymphatic endothelial cell',
+                                                          `5` = 'vascular endothelial cell'
+                                                          )
+
+save(endothelial, file =  paste0(outpath,"5_endothelial/endothelial_seurat.Rdata"))
+```
+
+### manual cluster assignment (old)
+
+```{r endo_clust_assignment}
+levels(endothelial)
+features = c("PECAM1","LYVE1", "RGS5", "CXCL12", "ACKR1")
+VlnPlot(endothelial, features = features)
+
+SCpubr::do_NebulosaPlot(endothelial, features = features)
+
+endothelial$endothelial_subcluster = dplyr::recode_factor(Idents(endothelial), 
+                                                          `0` = 'ACKR1-1',
+                                                          `1` = 'CXCL12',
+                                                          `2` = 'ACKR1-2',
+                                                          `3` = 'ACKR1-3',
+                                                          `4` = 'LYVE1',
+                                                          `5` = 'RGS5'
+                                                          )
+
+
+
+
+# save annotated endothelial dataset
+save(endothelial, file =  paste0(outpath,"5_endothelial/endothelial_seurat.Rdata"))
+
+
+
+
+p = DimPlot(endothelial, label = F, repel = T, group.by = 'endothelial_subcluster', cols = 'Paired') + ggtitle("Endothelial Subcluster") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"5_endothelial/02c_endothelial_subclusters_umap.pdf"), width = 6, height = 6)
+print(p)
+```
+
+Pathway activity for VEGF, ...
+
+```{r pathway}
+# Define the sample and assay.
+endothelial$bct_endot_subcl = paste(endothelial$endothelial_subcluster, endothelial$bc_type, sep = "_")
+
+#Idents(endothelial) = forcats::fct_relevel(endothelial$bct_endot_subcl)
+Idents(endothelial) = endothelial$endothelial_subcluster
+
+levels(endothelial)
+
+# retrieve pathway activities
+sample <- endothelial
+assay <- "SCT"
+
+# Retrieve prior knowledge network.
+network <- decoupleR::get_progeny(organism = "human")
+
+# Run weighted means algorithm.
+activities <- decoupleR::run_wmean(mat = as.matrix(sample@assays[[assay]]@data),
+                                   network = network,
+                                   .source = "source",
+                                   .targe = "target",
+                                   .mor = "weight",
+                                   times = 100,
+                                   minsize = 5)
+
+
+
+# side quest: do a nebulosa plot of activity of interest
+vegfactivity_scores = activities %>% filter(source == 'VEGF' & statistic == 'wmean') %>% select(c('condition', 'score'))
+length(colnames(endothelial))
+length(vegfactivity_scores$condition)
+all(rownames(endothelial@meta.data) %in% vegfactivity_scores$condition)
+
+names(vegfactivity_scores) = c('Barcode','VEGF_activity_score')
+vegfactivity_scores = vegfactivity_scores[order(match(vegfactivity_scores$Barcode,colnames(endothelial))),] #order 
+all(rownames(endothelial@meta.data) == vegfactivity_scores$Barcode)
+
+# now it's safe to just add the scores as a column
+endothelial$VEGF_activity_score = vegfactivity_scores$VEGF_activity_score
+
+# create the Nebulosa plot
+SCpubr::do_NebulosaPlot(endothelial, features = 'VEGF_activity_score')
+
+
+# plot pathway activity
+out <- SCpubr::do_PathwayActivityPlot(sample = sample,
+                                        activities = activities, plot_FeaturePlots = T, 
+                                      plot_GeyserPlots = T)
+p <- out$heatmaps$average_scores
+
+#feature plot
+out$feature_plots$VEGF
+out$feature_plots$`JAK-STAT`
+out$feature_plots$MAPK
+out$feature_plots
+
+#geyser
+out$geyser_plots$VEGF
+out$geyser_plots
+
+pdf(file = paste0(outpath,"5_endothelial/03_pathway_activities.pdf"), width = 6, height = 8)
+print(p)
+dev.off()
+print(p)
+
+
+# group by IBC/nIBC
+out <- SCpubr::do_PathwayActivityPlot(sample = sample,
+                                        activities = activities, plot_FeaturePlots = T, 
+                                      plot_GeyserPlots = T, group.by = 'bc_type')
+out$heatmaps
+```
+
+compare the endothelial subtype abundances between IBC and NST
+
+```{r Fig 2C_endothelial_proportions}
+# endothelial cell type proportions
+
+# subset to only my data, to have frequencies more comparable
+#endothelial_full = endothelial
+#endothelial = subset(endothelial, subset = study == 'SK')
+
+
+endothelial$bc_type_sample = paste(endothelial$bc_type, endothelial$sample, sep = '_')
+
+
+proportions <- as.data.table(prop.table(x=table(endothelial$bc_type_sample,endothelial$endothelial_subcluster), margin=1))
+colnames(proportions) <- c("sample", "cluster", "proportion")
+proportions$bc_type = ifelse(proportions$sample %like% "IBC", "IBC", "NST")
+proportions$cluster <- factor(proportions$cluster, levels = levels(as.factor(endothelial$endothelial_subcluster)))
+#sample.levels <- levels(factor(proportions$sample))
+#proportions$sample <- factor(proportions$sample, levels = sample.levels[c(1,5:9,14,2:4,10:13)])
+
+
+#mycolours = c(myCAF = "darkblue", `Reference` = "darkred")
+proportions$bc_type = factor(proportions$bc_type, levels = c('IBC', 'NST'))
+
+library(ggpubr)
+p <- ggplot(proportions, aes(x = bc_type, y = proportion)) +
+  geom_boxplot(outlier.alpha = 0) + facet_wrap(~cluster, nrow = 2) +
+  geom_jitter(aes(color = bc_type)) +
+#  scale_colour_manual(values = mycolours) +
+  stat_compare_means(method = "t.test", label =  "p.signif", label.x = 1.5) + 
+  theme(axis.title.x=element_blank(), 
+        axis.ticks.x = element_blank(), panel.background = element_blank(), axis.text.x = element_blank())+
+  ggtitle(element_blank()) + ylab("Cell type proportion per sample [%]")
+p
+ggsave(paste0(outpath,"5_endothelial/endothelial_proportions.pdf"), width = 8, height = 6)
+```
+
+Differences between ACKR1 subset more frequent in IBC vs NST and vice versa
+
+```{r prepare_gsea}
+library(msigdbr)
+require(DOSE)
+library(clusterProfiler)
+
+library(pathfindR.data)
+
+
+h_t2g <- msigdbr(species = "Homo sapiens", category = "H") %>% 
+  dplyr::select(gs_name, gene_symbol)
+h_t2g$gs_name = gsub("HALLMARK_", "", h_t2g$gs_name)
+curated_t2g <- msigdbr(species = "Homo sapiens", category = "C2") %>% 
+  dplyr::select(gs_name, gene_symbol)
+#tf_t2g = msigdbr(species = "human", category = "C3") %>% filter(gs_subcat %like% "TFT") %>% dplyr::distinct(gs_name, gene_symbol) %>% as.data.frame()
+#mirna_t2g = msigdbr(species = "human", category = "C3") %>% filter(gs_subcat %like% "MIR") %>% dplyr::distinct(gs_name, gene_symbol) %>% as.data.frame()
+#onco_t2g <- msigdbr(species = "Homo sapiens", category = "C6") %>% dplyr::select(gs_name, gene_symbol)
+KEGG_t2g = tibble::enframe(pathfindR.data::kegg_genes) %>% unnest(cols = "value")
+tmp = data.frame(name = names(pathfindR.data::kegg_descriptions), gs_name = pathfindR.data::kegg_descriptions)
+KEGG_t2g = left_join(KEGG_t2g, tmp, by = "name")
+KEGG_t2g$name = NULL
+names(KEGG_t2g) = c("gene_symbol", "gs_name")
+KEGG_t2g = KEGG_t2g[,c(2,1)]
+
+reactome_t2g = tibble::enframe(pathfindR.data::reactome_genes) %>% unnest(cols = "value")
+tmp = data.frame(name = names(pathfindR.data::reactome_descriptions), gs_name = pathfindR.data::reactome_descriptions)
+reactome_t2g = left_join(reactome_t2g, tmp, by = "name")
+reactome_t2g$name = NULL
+names(reactome_t2g) = c("gene_symbol", "gs_name")
+reactome_t2g = reactome_t2g[,c(2,1)]
+
+
+
+GO_t2g = tibble::enframe(pathfindR.data::go_all_genes) %>% unnest(cols = "value")
+tmp = clusterProfiler::go2term(names(pathfindR.data::go_all_genes))
+names(tmp) = c("name", "gs_name")
+GO_t2g = left_join(GO_t2g, tmp, by = "name")
+GO_t2g$name = NULL
+names(GO_t2g) = c("gene_symbol", "gs_name")
+GO_t2g = GO_t2g[,c(2,1)]
+
+
+
+t2glist <- list(h_t2g, curated_t2g, KEGG_t2g, reactome_t2g, GO_t2g)
+names(t2glist) <- c("Hallmark", "C2_curated", "KEGG", "reactome", "GO")
+
+create_gsea_colplot <- function(namedLFCvector, t2g, setname, samplename){
+  gse_out  <- GSEA(namedLFCvector, TERM2GENE = t2g)
+  gsea_nes <- gse_out@result %>% select(ID, NES, p.adjust) %>% slice_max(NES, n=5) %>% arrange(dplyr::desc(NES))
+  gsea_nes <- rbind(gsea_nes, gse_out@result %>% select(ID, NES, p.adjust) %>% slice_min(NES, n=5) %>% arrange(dplyr::desc(NES)))
+  gsea_nes$group <- samplename
+  gsea_bar <- ggplot(gsea_nes, aes(y = ID, x= NES, fill= -log10(p.adjust))) + 
+    geom_col() +
+    ggplot2::ggtitle(setname) +
+    scale_fill_gradient(low="blue", high="red", name = "-log10 adjusted p-value") + 
+    #geom_text(aes(label=round(NES, 2) )) +
+    theme_bw() + theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank()) + 
+    theme(panel.border = element_blank())+ ylab("") + xlab("") +
+    scale_y_discrete(limits = rev(gsea_nes$ID))
+  ggsave(gsea_bar, filename = paste0(outpath,"5_endothelial/ibc_vs_nst_gsea/GSEA_", samplename, "_", setname, ".pdf"), dpi = "retina")
+  print(gsea_bar)
+}
+```
+
+```{r enothelial_gsea}
+dir.create(paste0(outpath,'5_endothelial/ibc_vs_nst_gsea/'), recursive = T)
+
+ackr_markers <- FindMarkers(endothelial, ident.1 = "ACKR1-2", ident.2 = "ACKR1-1", group.by = "endothelial_subcluster")
+
+
+tmp = ackr_markers %>% dplyr::arrange(desc(avg_log2FC)) %>% dplyr::select(avg_log2FC)
+gseaIN = tmp$avg_log2FC
+names(gseaIN) = rownames(tmp)
+
+samplename = 'endothelial_general'
+for (setname in names(t2glist)){
+  t2g <- t2glist[[setname]]
+  create_gsea_colplot(gseaIN, t2g = t2g, setname = setname, samplename = "ACKR1+ endothelial cells")
+}
+
+```
+
+# Figure 6 or supplements: Epithelial/ Cancer Cells
+
+First add previously calculated malignancy annotation to object
+
+```{r}
+# annotate cells with two CNA-based measures (method from https://www.sciencedirect.com/science/article/pii/S0092867419306877?via%3Dihub#sec4)
+# done in document /omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/230825_infercnv_ibc_prepare.R
+# 1 CNA signal: mean of squares of all CNA values across genome
+# 2 CNA correlation: correlate each CNA value within each sample to the average of the top 5% CNA signal
+
+# read in previously create dataframe with CNA-based malignancy annotation  
+malignancy_df = read.csv('../data/08_pan_analysis/230713_plots_figure_outline_IBC/6_epithelial/230828_infercnv_malignancy_df.csv')
+malignancy_df$cells = gsub("\\.", "-", malignancy_df$cells)
+
+# match cells with their malignancy annotation (a few cells are missing from malignancy df because inferCNV didn't run for samples with too few cells)
+tmp = data.frame(cells = colnames(SKref_IBC_balanced))
+tmp = left_join(tmp, malignancy_df, by = "cells")
+table(tmp$malignant)
+sum(is.na(tmp$malignant))
+
+# add to metadata of Seurat object
+SKref_IBC_balanced$malignant = tmp$malignant
+
+
+```
+
+Then subset and recluster epithelial cells
+
+```{r subset_reculster_epithelial}
+ epithelial = subset(SKref_IBC_balanced, subset = cell_type == 'epithelial/cancer cell')
+ subset = colnames(epithelial)[which(is.na(epithelial$malignant))] 
+epithelial = subset(epithelial, cells = subset, invert = T)
+
+
+ # sctransform and recluster with harmony batch correction
+ epithelial <- SCTransform(epithelial, vst.flavor = "v2", verbose = FALSE) %>%
+     RunPCA(npcs = 30, verbose = FALSE) %>%
+     harmony::RunHarmony(group.by.vars = 'study') %>%
+     RunUMAP(reduction = "harmony", dims = 1:30, verbose = FALSE) %>%
+     FindNeighbors(reduction = "harmony", dims = 1:30, verbose = FALSE)
+ 
+ epithelial = FindClusters(epithelial, resolution = 0.3, verbose = T)
+
+ 
+
+
+
+#plot the clustering
+p = DimPlot(epithelial, label = T, repel = T) + ggtitle("Unsupervised Clustering") +
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"6_epithelial/02a_epithelial_only_unsupervised_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Breast Cancer Type UMAP
+p = DimPlot(epithelial, label = F, repel = T, group.by = 'bc_type') + ggtitle("Breast Cancer Type") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"6_epithelial/02b_epithelial_only_bctype_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# Study UMAP
+p = DimPlot(epithelial, label = F, repel = T, group.by = 'study', cols = 'Paired') + ggtitle("Study") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"6_epithelial/02c_epithelial_only_study_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# maligncancy umap
+p = DimPlot(epithelial, label = F, repel = T, group.by = 'malignant', cols = c('darkred','grey','grey')) + ggtitle("Malignancy (CNV-based)") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"6_epithelial/02d_epithelial_only_malignancy_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# patient umap
+p = DimPlot(epithelial, label = T, repel = T, group.by = 'patient') + 
+  ggtitle("Patient") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="none",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"6_epithelial/02e_epithelial_only_patient_umap.pdf"), width = 6, height = 6)
+print(p)
+
+
+# NST/IBC malignant/normal
+epithelial$bct_malignant = paste(epithelial$bc_type, epithelial$malignant, sep = "_")
+
+Idents(epithelial) = forcats::fct_relevel(epithelial$bct_malignant)
+
+# breast cancer type and maligncany umap
+p = DimPlot(epithelial, label = F, repel = T, cols = c("darkred", "#F27A72", "darkblue", "#4EB9BF"),group.by = 'bct_malignant') + 
+  ggtitle("Breast Cancer Type and Malignancy") + 
+   theme(axis.line=element_blank(),axis.text.x=element_blank(),
+          axis.text.y=element_blank(),axis.ticks=element_blank(),
+          axis.title.x=element_blank(),
+          axis.title.y=element_blank(),legend.position="bottom",
+          panel.background=element_blank(),panel.border=element_blank(),panel.grid.major=element_blank(),
+          panel.grid.minor=element_blank(),plot.background=element_blank())
+ggsave(plot = p, paste0(outpath,"6_epithelial/02f_epithelial_only_bc_malign_umap.pdf"), width = 6, height = 6)
+print(p)
+
+# save annotated epithelial dataset
+save(epithelial, file =  paste0(outpath,"6_epithelial/epithelial_seurat.Rdata"))
+```
+
+```{r}
+table(epithelial$bc_type, epithelial$malignant)
+
+
+# pathway analysis
+
+```
+
+```{r pathway}
+# Define the sample and assay.
+sample <- epithelial
+Idents(sample) = sample$bct_malignant
+assay <- "SCT"
+
+# Retrieve prior knowledge network.
+network <- decoupleR::get_progeny(organism = "human")
+
+# Run weighted means algorithm.
+activities <- decoupleR::run_wmean(mat = as.matrix(sample@assays[[assay]]@data),
+                                   network = network,
+                                   .source = "source",
+                                   .targe = "target",
+                                   .mor = "weight",
+                                   times = 100,
+                                   minsize = 5)
+
+
+
+
+# plot pathway activity
+out <- SCpubr::do_PathwayActivityPlot(sample = sample,
+                                        activities = activities, plot_FeaturePlots = T, 
+                                      plot_GeyserPlots = T)
+p <- out$heatmaps$average_scores
+
+pdf(file = paste0(outpath,"6_epithelial/03_pathway_activities.pdf"), width = 6, height = 8)
+print(p)
+dev.off()
+print(p)
+
+
+# group by IBC/nIBC only
+out <- SCpubr::do_PathwayActivityPlot(sample = sample,
+                                        activities = activities, plot_FeaturePlots = T, 
+                                      plot_GeyserPlots = T, group.by = 'bc_type')
+out$heatmaps
+
+
+
+#some feature plots
+out$feature_plots$VEGF
+out$feature_plots$`JAK-STAT`
+out$feature_plots$MAPK
+out$feature_plots
+
+#geyser
+out$geyser_plots$VEGF
+out$geyser_plots
+```
+
+
+
+
+
+
+## Add sub-lineage annotation of all subsets to main dataset
+```{r 00_load_datafiles}
+cell_color_marker = read.csv(file = '/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/230713_cell_colors_markers.csv')
+load(file = '../data/04_integrated/SK_ref_IBC_balanced.Rdata')
+SKref_IBC_balanced$cell_type = factor(SKref_IBC_balanced$cell_type, levels = cell_color_marker$celltype)
+Idents(SKref_IBC_balanced) =  SKref_IBC_balanced$cell_type
+
+
+load(file =  paste0("../data/08_pan_analysis/230713_plots_figure_outline_IBC/2_CAFs/CAFs_seurat.Rdata"))
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/3_myeloid/myeloid_seurat.Rdata")
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/4_T_NK/T_NK_seurat.Rdata")
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/5_endothelial/endothelial_seurat.Rdata")
+load(file = "../data/08_pan_analysis/230713_plots_figure_outline_IBC/6_epithelial/epithelial_seurat.Rdata")
+```
+
+```{r add_sublin_info}
+
+
+### merge the 'cell_type' column of the full dataset and the sublineage info of the sub-datasets ##
+
+subds.lst = list(CAFs, myeloid, T_NK, endothelial, epithelial)
+
+  #### step 1: prepare annotation column with all celltypes, but also the subclusters of the current celltype of interest
+ # get the sublineages of the cell subset of interest
+celldf.lst = list()
+celldf.lst[["CAFs"]] = CAFs@meta.data %>% rownames_to_column('cell') %>% dplyr::select(cell, CAFtype_major) %>% `colnames<-`(c("cell", "celltype_minor"))
+celldf.lst[['myeloid']] = myeloid@meta.data %>% rownames_to_column('cell') %>% select(cell,major_myeloid) %>% `colnames<-`(c("cell", "celltype_minor"))
+celldf.lst[['T_NK']] = T_NK@meta.data %>% rownames_to_column('cell') %>% select(cell,Tref_predictions) %>% `colnames<-`(c("cell", "celltype_minor"))
+celldf.lst[["endothelial"]] = endothelial@meta.data %>% rownames_to_column('cell') %>% select(cell,endothelial_sublineage) %>% `colnames<-`(c("cell", "celltype_minor"))
+celldf.lst[["epithelial"]] = epithelial@meta.data %>% rownames_to_column('cell') %>% select(cell,malignant) %>% `colnames<-`(c("cell", "celltype_minor"))
+
+celldf = rbindlist(celldf.lst)
+
+celldf.main = SKref_IBC_balanced@meta.data %>% rownames_to_column('cell') %>% dplyr::select(cell, cell_type) %>% `colnames<-`(c("cell", "celltype_minor"))
+
+
+
+setDT(celldf)
+setDT(celldf.main)
+
+table(celldf.main$celltype_minor)
+# join the two data tables, merging the cell type information together, replacing the overlap (i.e. major lineage info is replaced by the subsets of interest)
+celldf.main[celldf, on = c("cell"), celltype_minor := i.celltype_minor]
+celldf.main$celltype_minor = droplevels(celldf.main$celltype_minor)
+table(celldf.main$celltype_minor)
+
+# add to seurat object
+if(all(rownames(SKref_IBC_balanced@meta.data) == celldf.main$cell)){
+SKref_IBC_balanced$celltype_minor = NULL
+SKref_IBC_balanced$celltype_minor = celldf.main$celltype_minor
+} else{stop('Mnah, cells are not the same')}
+
+
+
+
+# replace epithelial/cancer major category by malignant/normal subclassification
+celldf.main = SKref_IBC_balanced@meta.data %>% rownames_to_column('cell') %>% dplyr::select(cell, cell_type) %>% `colnames<-`(c("cell", "cell_type"))
+setDT(celldf.main)
+
+celldf.epith = epithelial@meta.data %>% rownames_to_column('cell') %>% select(cell,malignant) %>% `colnames<-`(c("cell", "cell_type"))
+setDT(celldf.epith)
+celldf.epith$cell_type[which(celldf.epith$cell_type == "normal")] = "epithelial cell"
+celldf.epith$cell_type[which(celldf.epith$cell_type == "malignant")] = "cancer cell"
+
+
+
+
+celldf.main[celldf.epith, on = c("cell"), cell_type := i.cell_type]
+
+celldf.main$cell_type = droplevels(celldf.main$cell_type)
+table(celldf.main$cell_type)
+
+
+
+
+if(all(rownames(SKref_IBC_balanced@meta.data) == celldf.main$cell)){
+SKref_IBC_balanced$cell_type = celldf.main$cell_type
+} else{stop('Mnah, cells are not the same')}
+
+
+
+# clean up results and remove ambiguities
+
+names(which(table(SKref_IBC_balanced$celltype_minor) <= 25))
+#table(SKref_IBC_balanced$celltype_minor, SKref_IBC_balanced$cell_type)
+
+#subset to cell types represented by more than 25 cells
+SKref_IBC_balanced = subset(SKref_IBC_balanced, subset = celltype_minor %in% names(which(table(SKref_IBC_balanced$celltype_minor) <= 25)), invert = T)
+
+SKref_IBC_balanced$celltype_minor = dplyr::recode_factor(SKref_IBC_balanced$celltype_minor, 
+'proliferating cells' = 'proliferating myeloid' , 
+ 'proliferating' = 'proliferating T cells',
+ "others" = 'minor fibroblast populations',
+"naive" = "naive T cell",
+"cytotoxic" = "cytotoxic T cell",
+"malignant" = 'cancer cell',
+'normal' = 'epithelial cell')
+
+SKref_IBC_balanced$celltype_minor = droplevels(SKref_IBC_balanced$celltype_minor)
+SKref_IBC_balanced$cell_type = droplevels(SKref_IBC_balanced$cell_type)
+
+# order factor levels properly
+levels(SKref_IBC_balanced$celltype_minor)
+SKref_IBC_balanced$celltype_minor = SKref_IBC_balanced$celltype_minor %>% forcats::fct_relevel("proliferating myeloid", after = which(levels(.) == "classical monocytes")) %>% 
+  forcats::fct_relevel("minor fibroblast populations", after = which(levels(.) == "perivascular-like")) %>%
+  forcats::fct_relevel(c("naive T cell", "cytotoxic T cell", "proliferating T cells"), after = which(levels(.) == "CD8_exhausted")-1)
+
+# major
+SKref_IBC_balanced$cell_type = SKref_IBC_balanced$cell_type %>% factor(levels = c("cancer cell", "epithelial cell", "B cell","plasmablast","mast cell/basophil","fibroblast","myeloid","T/NK cell", "endothelial"))
+levels(SKref_IBC_balanced$cell_type)
+table(SKref_IBC_balanced$cell_type, useNA = "ifany")
+
+save(SKref_IBC_balanced, file = '../data/12_IBC_manuscript/data_objects/01_SKref_IBC_balanced_annotated.Rdata')
+
+```

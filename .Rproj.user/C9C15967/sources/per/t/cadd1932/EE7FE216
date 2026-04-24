@@ -1,0 +1,24 @@
+{
+    "id": "EE7FE216",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/05_souporcell/10X_5_IBCs_NEs_2/clusters.tsv",
+    "project_path": null,
+    "type": "text",
+    "hash": "3106408879",
+    "contents": "",
+    "dirty": false,
+    "created": 1722858892803.0,
+    "source_on_save": false,
+    "relative_order": 11,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1686378049,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1686378049,
+    "read_only": false,
+    "read_only_alternatives": []
+}

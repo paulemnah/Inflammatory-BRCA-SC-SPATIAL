@@ -1,0 +1,33 @@
+# Load necessary libraries
+.libPaths("../../data/00_raw/00_Rlibs")
+library(dplyr)
+library(readr)
+library(Seurat)
+# load data file
+load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')
+
+SK = subset(SKref_IBC_balanced, subset = study == "SK")
+
+#adjust sample naming
+SK$patient = gsub(pattern = "CTC1229_", "", SK$patient)
+
+# plot
+library(ggplot2)
+SK@meta.data %>% dplyr::select(c("nCount_RNA", "nFeature_RNA", "subsets_Mito_percent")) %>% summary()
+VlnPlot(SK,pt.size = 0, group.by = "patient", features = c("nCount_RNA", "nFeature_RNA", "subsets_Mito_percent")) &  
+  theme(axis.title.x = element_blank()) & 
+  theme(text = element_text(size = 8),
+        axis.text.y = element_text(size = 8),
+        axis.text.x = element_text(size = 7, angle = 90, hjust = 1)) 
+
+ggplot2::ggsave(file = "../../thesis/figures/240807-QC-violins.pdf", width = 12, height = 10, units = "cm")
+
+#SCpubr::do_ViolinPlot(SK,pt.size = 0, group.by = "patient", features = c("nCount_RNA", "nFeature_RNA", "subsets_Mito_percent"))
+
+
+
+
+# doublets
+
+library(scater)
+load("../data/00_raw/03_preprocessed/raw/")

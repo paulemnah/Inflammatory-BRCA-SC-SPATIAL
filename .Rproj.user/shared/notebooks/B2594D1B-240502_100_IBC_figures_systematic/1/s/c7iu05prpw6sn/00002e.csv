@@ -1,0 +1,17 @@
+"0","pdf(""../data/figures/5_endothelial/F_activity_feature_plots.pdf"", width = 5, height = 5)
+out$feature_plots$VEGF
+out$feature_plots$`JAK-STAT`
+out$feature_plots$WNT
+out$feature_plots$MAPK
+out$feature_plots$PI3K
+out$feature_plots$TNFa
+out$feature_plots$Trail
+out$feature_plots$EGFR
+dev.off()
+"
+"1","null device "
+"1","
+"
+"1","          1 "
+"1","
+"

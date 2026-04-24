@@ -1,0 +1,160 @@
+.libPaths("../../data/00_raw/00_Rlibs")
+library(Seurat)
+load(file = "../../data/05_reference_datasets/processed/230317_Tietscher_NatComm_raw.Rdata")
+
+T_ref
+
+
+# Load necessary libraries
+library(Seurat)
+library(ggplot2)
+library(patchwork)
+
+# Assuming T_ref is your Seurat object and has the metadata fields 'cell_type' and 'sample'
+
+#step 0: drop unlabelled cells
+# Subset the Seurat object to remove cells where cell_type is NA
+# Step 1: Add a new column 'na' to identify cells with NA in 'cell_type'
+T_ref$na <- ifelse(is.na(T_ref$cell_type), "yes", "no")
+
+# Step 2: Subset the Seurat object to remove cells where 'cell_type' is NA
+# This keeps only cells where 'na' is "no"
+T_ref <- subset(T_ref, subset = na == "no")
+
+# Step 3: Remove the temporary 'na' column
+T_ref$na <- NULL
+
+# Verify the dimensions and ensure that 'cell_type' no longer contains NAs
+print(dim(T_ref))  # Dimensions after subsetting
+sum(is.na(T_ref$cell_type))  # This should return 0 if all NA values were removed
+
+
+# Step 1: Subsample the dataset
+# Here we subsample to 5000 cells, but you can adjust the number as needed
+set.seed(123)  # For reproducibility
+
+# Proportional subsampling by cell type and sample
+subsampled_cells <- T_ref@meta.data %>%
+  group_by(cell_type, sample) %>%
+  sample_frac(size = 0.1)  # Adjust this fraction based on your desired subsample size
+
+# Extract the cells that were subsampled
+T_ref_subsampled <- subset(T_ref, cells = subsampled_cells$cellID)
+
+# Step 2: Normalize the data, find variable features, and scale the data
+T_ref_subsampled <- NormalizeData(T_ref_subsampled)
+T_ref_subsampled <- FindVariableFeatures(T_ref_subsampled)
+T_ref_subsampled <- ScaleData(T_ref_subsampled)
+
+# Step 3: Perform PCA
+T_ref_subsampled <- RunPCA(T_ref_subsampled, features = VariableFeatures(object = T_ref_subsampled))
+
+# Step 4: Run UMAP
+T_ref_subsampled <- RunUMAP(T_ref_subsampled, dims = 1:10)
+
+# Step 5: Create UMAP plot colored by cell type
+umap_cell_type <- DimPlot(T_ref_subsampled, reduction = "umap", group.by = "cell_type", label = F, pt.size = 0.5) + 
+  ggtitle("UMAP by Cell Type (Subsampled)")
+
+# Step 6: Create UMAP plot colored by sample
+umap_sample <- DimPlot(T_ref_subsampled, reduction = "umap", group.by = "sample", label = F, pt.size = 0.5) + 
+  ggtitle("UMAP by sample (Subsampled)")
+
+# Step 7: Create a stacked bar plot showing the distribution of cell types across samples
+bar_plot <- ggplot(T_ref_subsampled@meta.data, aes(x = sample, fill = cell_type)) +
+  geom_bar(position = "fill") +
+  labs(y = "Proportion", x = "sample") +
+  ggtitle("Cell Type Distribution by sample (Subsampled)") +
+  theme_minimal()
+
+# Step 8: Combine the plots into a single figure
+combined_plot <- (umap_cell_type | umap_sample) / bar_plot
+
+combined_plot = combined_plot &   theme(text = element_text(size = 8),
+                                        axis.text.y = element_text(size = 8),
+                                        axis.text.x = element_text(size = 8), 
+                                        legend.text = element_text(size = 8))
+# Use `plot_annotation` to add tags "A", "B", "C" automatically
+final_plot <- combined_plot + plot_annotation(tag_levels = 'A')
+
+# Display the final combined plot
+print(final_plot)
+
+
+ggsave(filename = '../../thesis/figures/240813-tietscher-dataset.pdf',width = 19, height = 14, units = 'cm')
+
+T_ref
+
+
+
+
+# do the same for the Wu dataset
+load(file = "../../data/05_reference_datasets/processed/230317_Wu_Cell_raw.Rdata")
+
+wu_ref$cell_type = wu_ref$celltype_major
+wu_ref$sample = wu_ref$orig.ident
+table(wu_ref$cell_type, useNA='ifany')
+
+wu_ref$cellID = colnames(wu_ref)
+
+# Step 1: Subsample the dataset
+# Here we subsample to 5000 cells, but you can adjust the number as needed
+set.seed(123)  # For reproducibility
+
+# Proportional subsampling by cell type and sample
+subsampled_cells <- wu_ref@meta.data %>%
+  group_by(cell_type, sample) %>%
+  sample_frac(size = 0.1)  # Adjust this fraction based on your desired subsample size
+
+# Extract the cells that were subsampled
+wu_ref_subsampled <- subset(wu_ref, cells = subsampled_cells$cellID)
+
+# Step 2: Normalize the data, find variable features, and scale the data
+wu_ref_subsampled <- NormalizeData(wu_ref_subsampled)
+wu_ref_subsampled <- FindVariableFeatures(wu_ref_subsampled)
+wu_ref_subsampled <- ScaleData(wu_ref_subsampled)
+
+# Step 3: Perform PCA
+wu_ref_subsampled <- RunPCA(wu_ref_subsampled, features = VariableFeatures(object = wu_ref_subsampled))
+
+# Step 4: Run UMAP
+wu_ref_subsampled <- RunUMAP(wu_ref_subsampled, dims = 1:10)
+
+# Step 5: Create UMAP plot colored by cell type
+umap_cell_type <- DimPlot(wu_ref_subsampled, reduction = "umap", group.by = "cell_type", label = F, pt.size = 0.5) + 
+  ggtitle("UMAP by Cell Type (Subsampled)")
+
+# Step 6: Create UMAP plot colored by sample
+umap_sample <- DimPlot(wu_ref_subsampled, reduction = "umap", group.by = "sample", label = F, pt.size = 0.5) + 
+  ggtitle("UMAP by sample (Subsampled)")
+
+# Step 7: Create a stacked bar plot showing the distribution of cell types across samples
+bar_plot <- ggplot(wu_ref_subsampled@meta.data, aes(x = sample, fill = cell_type)) +
+  geom_bar(position = "fill") +
+  labs(y = "Proportion", x = "sample") +
+  ggtitle("Cell Type Distribution by sample (Subsampled)") +
+  theme_minimal() + theme(axis.text.x = element_text(angle = 90, hjust = 1))
+
+# Step 8: Combine the plots into a single figure
+combined_plot <- (umap_cell_type | umap_sample) / bar_plot
+
+combined_plot = combined_plot &   theme(text = element_text(size = 8),
+                                        axis.text.y = element_text(size = 8),
+                                        axis.text.x = element_text(size = 8), 
+                                        legend.text = element_text(size = 8))
+# Use `plot_annotation` to add tags "A", "B", "C" automatically
+final_plot <- combined_plot + plot_annotation(tag_levels = 'A')
+
+# Display the final combined plot
+print(final_plot)
+
+
+ggsave(filename = '../../thesis/figures/240813-wu-dataset.pdf',width = 19, height = 15, units = 'cm')
+
+wu_ref
+
+
+# load full data set file
+load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')
+
+table(SKref_IBC_balanced$bc_type, SKref_IBC_balanced$subtype)

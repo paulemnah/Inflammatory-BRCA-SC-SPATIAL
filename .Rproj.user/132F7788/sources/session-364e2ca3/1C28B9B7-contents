@@ -1,0 +1,59 @@
+
+```{r loadstuff, include=FALSE}
+knitr::opts_chunk$set(echo = F)
+
+# set output path for figures
+outpath = "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/IBC_paper/data/figures/"
+# set libraries folder
+.libPaths(c("../../data/00_raw/00_Rlibs2/spatial"))
+
+library(tidyverse, quietly = TRUE)
+library(Seurat, quietly = F)
+library(data.table, quietly = TRUE)
+library(RColorBrewer, quietly = TRUE)
+library(ggplot2, quietly = TRUE)
+library(ggpubr, quietly = TRUE)
+
+#pkgurl = "https://cran.r-project.org/src/contrib/Archive/Matrix/Matrix_1.6-5.tar.gz"
+#install.packages(pkgurl, repos=NULL, type="source")
+
+```
+
+
+
+```{r}
+path <- "../../xenium/data/raw/"
+# Load the Xenium data
+xenium.obj <- LoadXenium(path, fov = "fov")
+# remove cells with 0 counts
+xenium.obj <- subset(xenium.obj, subset = nCount_Xenium > 0)
+```
+
+```{r qc}
+VlnPlot(xenium.obj, features = c("nFeature_Xenium", "nCount_Xenium"), ncol = 2, pt.size = 0)
+```
+
+```{r annotate}
+
+```
+
+
+```{r annotate_samples}
+# Replace 'path_to_your_coordinates.csv' with the path to your CSV file
+coordinates_df <- read.csv("path_to_your_coordinates.csv")
+
+# Display the first few rows to verify the data
+head(coordinates_df)
+
+# Assign sample names to cells based on coordinates
+sample_names <- coordinates_df$Sample
+cell_coordinates <- data.frame(x = coordinates_df$X, y = coordinates_df$Y)
+seurat_obj$meta.data$Sample <- sample_names
+
+# Associate cell coordinates with cells in the Seurat object
+seurat_obj$spatial@meta.data$sample <- sample_names
+seurat_obj$spatial@meta.data$X <- cell_coordinates$x
+seurat_obj$spatial@meta.data$Y <- cell_coordinates$y
+
+```
+

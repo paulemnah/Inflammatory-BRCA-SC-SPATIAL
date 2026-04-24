@@ -1,0 +1,22 @@
+
+.libPaths(c("../../data/00_raw/00_Rlibs/03_SCP/"))
+library(Seurat)
+
+load("../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata")
+
+DefaultAssay(SKref_IBC_balanced) = "RNA"
+small_seurat = DietSeurat(SKref_IBC_balanced, assays = "RNA")
+
+# using scp package
+if (!require("devtools", quietly = TRUE)) {
+  install.packages("devtools")
+}
+devtools::install_github("zhanghao-njmu/SCP")
+
+dat <- SCP::srt_to_adata(small_seurat) 
+dat$write_h5ad("../../xenium/data/SK_ref_IBC_balanced_from_seurat.h5ad")
+
+
+# MuDataSeurat::WriteH5AD(small_seurat, "../../xenium/data/SK_ref_IBC_balanced_from_seurat.h5ad")
+
+table(SKref_IBC_balanced$batch)

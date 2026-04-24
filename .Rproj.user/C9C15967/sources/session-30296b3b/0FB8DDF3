@@ -1,0 +1,27 @@
+{
+    "id": "0FB8DDF3",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/IBC_paper/paper_src/240502_100_IBC_figures_systematic.Rmd",
+    "project_path": "240502_100_IBC_figures_systematic.Rmd",
+    "type": "r_markdown",
+    "hash": "0",
+    "contents": "",
+    "dirty": true,
+    "created": 1714640724043.0,
+    "source_on_save": false,
+    "relative_order": 1,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "last_setup_crc32": "30296b3b48daa403",
+        "cursorPosition": "418,0",
+        "scrollLine": "412"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1714656113,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1714656202162,
+    "read_only": false,
+    "read_only_alternatives": []
+}

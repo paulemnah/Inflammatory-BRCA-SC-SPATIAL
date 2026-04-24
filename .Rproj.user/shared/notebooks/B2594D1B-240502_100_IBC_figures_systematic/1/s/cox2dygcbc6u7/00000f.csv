@@ -1,0 +1,26 @@
+"0","library(tidyverse)
+library(liana)
+library(nichenetr)
+"
+"2","Registered S3 methods overwritten by 'proxy':
+  method               from    
+  print.registry_field registry
+  print.registry_entry registry
+"
+"0","library(Seurat)"
+"0","library(ggrepel)"
+"0","library(cowplot)"
+"2","
+Attaching package: ‘cowplot’
+
+"
+"2","The following object is masked from ‘package:ggpubr’:
+
+    get_legend
+
+"
+"2","The following object is masked from ‘package:lubridate’:
+
+    stamp
+
+"

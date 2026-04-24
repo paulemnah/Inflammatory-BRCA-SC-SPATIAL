@@ -1,0 +1,8 @@
+# Load necessary libraries
+.libPaths("../../data/00_raw/00_Rlibs")
+library(dplyr)
+library(readr)
+library(Seurat)
+# load data file
+load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')
+

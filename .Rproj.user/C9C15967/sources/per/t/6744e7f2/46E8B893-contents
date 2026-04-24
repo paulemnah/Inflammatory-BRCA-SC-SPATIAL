@@ -1,0 +1,536 @@
+
+# Paul Schwerd-Kleine, analyse data from merged IBC 10X samples
+
+
+
+#1 setup ####
+
+source("00_seurat_accessories/00_load_packages.R")
+source("/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/02_temp_png_functions.R")
+
+load(file = "../data/Rdata/230104_ibc_seurat_merged_annotated.Rdata")
+load(file = "../data/old/01_refatlas/refatlas_seurat_downsampled_500_cells.Rdata")
+#to do: define colours!
+
+# 02 data overview ####
+head(ibc.combined.sct@meta.data$orig.ident)
+
+ibc.combined.sct@meta.data$subtype <- ibc.combined.sct@meta.data$orig.ident
+ibc.combined.sct@meta.data$orig.ident <- gsub("_(?!.*_)\\w+-\\d", "", rownames(ibc.combined.sct@meta.data), perl = T)
+temp_png_function("../data/01_IBC_analysis/plots/230104_IBC_UMAP_group_by_sample.png")
+DimPlot(ibc.combined.sct, reduction = "umap", split.by = "orig.ident", cols = "Paired")
+dev.off()
+
+
+
+
+
+# 03 assign cell types ####
+DefaultAssay(ibc.combined.sct) <- "SCT"
+DimPlot(ibc.combined.sct, reduction = "umap", label = T)
+ctypefeatures = c("EPCAM", "ERBB2", "ESR1", "PGR", "CDH1", "PTPRC", "CD3G", "CD4", "CD8A", "CD33", "NCAM1", "GZMB")
+FeaturePlot(ibc.combined.sct, features = c("percent.mito", "MKI67"))
+DefaultAssay(ibc.combined.sct) <- "integrated"
+
+
+
+
+
+
+
+# find markers for every cluster compared to all remaining cells, report only the positive
+# ones
+ibc.combined.sct <- PrepSCTFindMarkers(ibc.combined.sct)
+ibc.markers <- FindAllMarkers(ibc.combined.sct, only.pos = TRUE, min.pct = 0.25, logfc.threshold = 0.25)
+
+
+DimPlot(ibc.combined.sct, reduction = "umap", label = T )
+ibc.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 10, order_by = avg_log2FC) %>%
+  print(n=200)
+
+
+DefaultAssay(ibc.combined.sct) <- "SCT"
+
+
+
+
+# 04 assess canonical markers - violin plots ####
+DefaultAssay(ibc.combined.sct) <- "SCT"
+
+epithelialfeatures = c("EPCAM", "ERBB2", "ESR1", "PGR", "CDH1", "KRT19")
+VlnPlot(ibc.combined.sct, features = epithelialfeatures)
+
+
+NKfeatures = c("GNLY","NKG7", "GZMB")
+VlnPlot(ibc.combined.sct, features = NKfeatures)
+
+
+TCellfeatures = c("PTPRC","CD3G","CD4", "IL7R", "CCR7", "S100A4", "CD8A", "FOXP3", "TCF7" )
+VlnPlot(ibc.combined.sct, features = TCellfeatures)
+
+BCellfeatures = c("MS4A1", "IGHG1", "IGHA1", "RAG1" )
+VlnPlot(ibc.combined.sct, features = BCellfeatures)
+FeaturePlot(ibc.combined.sct, features = BCellfeatures)
+
+T_exhaustion_markers = c("PDCD1", "LAG3", "HAVCR2", "CTLA4", "TNFRSF9", "TNFRSF18", "ENTPD1", "ITGAE", "CXCL13")
+VlnPlot(ibc.combined.sct, features = T_exhaustion_markers)
+
+CD4features = c("FOXP3", "BCL6", "RORC", "TBX21", "GATA3")
+VlnPlot(ibc.combined.sct, features = CD4features)
+FeaturePlot(ibc.combined.sct, features = CD4features)
+
+
+immunefeatures = c("PTPRC","CD3G","CD4", "IL7R", "CCR7", "S100A4", "CD8A", "GNLY","NKG7", "GZMB", "MS4A1" )
+VlnPlot(ibc.combined.sct, features = immunefeatures)
+
+monofeatures <- c("CD14","LYZ","FCGR3A","MS4A7")
+VlnPlot(ibc.combined.sct, features = monofeatures)
+
+
+DCfeatures_conv_1 <- c("FCER1A", "CST3", "BTLA", "CADM1",
+                "CD8A", "CLEC9A",
+                "ITGAE", "ITGAX", "LY75",
+                "THBD", "XCR1")
+VlnPlot(ibc.combined.sct, features = DCfeatures)
+
+DCfeats_conv2 <- c("CD14", "CD163",
+"CLEC10A", "NOTCH2",
+"ITGAM", "SIRPA",
+"CX3CR1", "CD1C", "CD2")
+VlnPlot(ibc.combined.sct, features = DCfeats_conv2)
+
+otherfeatures <- c("MKI67", "percent.mito", "IGHA1", 'CD27',  "SDC1", "SMR3B", "CASP8")
+VlnPlot(ibc.combined.sct, features = otherfeatures)
+
+inflammatory_genes <- c("IFNG", "IFNGR1", "NFKB1", "RELA", "REL")
+VlnPlot(ibc.combined.sct, features = inflammatory_genes)
+VlnPlot(ref_seurat_small, group.by = "celltype_major", features = inflammatory_genes)
+FeaturePlot(ibc.combined.sct, features = inflammatory_genes, order = T)
+DimPlot(ibc.combined.sct, label = T)
+# 05 integrate with annotated reference ####
+load("../data/old/01_refatlas/refatlas_seurat_downsampled_500_cells.Rdata")
+#ref.seurat
+#ref_seurat_small <- subset(x = ref.seurat, downsample = 500)
+#save(ref_seurat_small, file = "../data/old/01_refatlas/refatlas_seurat_downsampled_500_cells.Rdata")
+
+
+DefaultAssay(ibc.combined.sct) <- "SCT"
+# check markers of uncertain clusters on reference
+n = "?3"
+cl_markers <-  ibc.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 12, order_by = avg_log2FC) %>% filter(cluster == n) %>% .$gene
+VlnPlot(ref_seurat_small, features = cl_markers, pt.size = 0, group.by = "celltype_major")
+
+
+
+# check markers of reference cell types on my clusters
+Idents(ref_seurat_small) <- ref_seurat_small$celltype_minor
+ref.markers <- FindAllMarkers(ref_seurat_small, only.pos = TRUE, min.pct = 0.25, logfc.threshold = 0.25)
+
+unique(as.character(ref.markers$cluster))
+n = unique(as.character(ref.markers$cluster))[9]
+n
+refcl_markers <-  ref.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 12, order_by = avg_log2FC) %>% filter(cluster == n) %>% .$gene
+VlnPlot(ibc.combined.sct, features = refcl_markers, pt.size = 0)
+
+
+
+
+
+
+
+
+# 06 assign new cluster ids ####
+new.cluster.ids <- read.delim("230104_celltype_marker_list.txt") %>% .$celltype_major
+Seurat::Idents(ibc.combined.sct) <- ibc.combined.sct$seurat_clusters
+names(new.cluster.ids) <- levels(ibc.combined.sct)
+ibc.combined.sct <- RenameIdents(ibc.combined.sct, new.cluster.ids)
+ibc.combined.sct$celltype_major <- Idents(ibc.combined.sct)
+
+temp_png_function("../data/01_IBC_analysis/01_IBC_cluster_assignments/230105_UMAP_assigned.png")
+DimPlot(ibc.combined.sct, reduction = "umap", label = TRUE, pt.size = 0.5)
+dev.off()
+
+# create dot plot with canonical markers
+Seurat::DotPlot(ibc.combined.sct, features = c("RGS5", "PECAM1","EPCAM","MS4A1", "PDGFRA","ITGAM", "ITGAX", "IGKC","CD8A")) + 
+  theme(axis.text.x = element_text(angle = 90)) + coord_flip()
+
+
+save(list = c("ibc.combined.sct", "ibc.markers"), file = "../data/Rdata/230104_ibc_seurat_merged_annotated.Rdata")
+load("../data/Rdata/230104_ibc_seurat_merged_annotated.Rdata")
+
+
+
+
+
+
+
+# 07 what are the various B cell subsets?? ####
+Bfeatures <- c("MS4A1", "CD38", "CD27","CD79A","CD74", "CD37", "JCHAIN", "IGHG3", "IGHG1", "IGKC", "SMR3B", "HSPA1A", "RPL8")
+VlnPlot(ibc.combined.sct, features = Bfeatures)
+
+sub <- subset(ibc.combined.sct, idents = "?3")
+plyr::count(sub@meta.data$orig.ident)
+
+DimPlot(sub, reduction = "umap", label = F, pt.size = 0.5) + NoLegend()
+epithelialfeatures = c("EPCAM", "ERBB2", "ESR1", "PGR", "CDH1")
+VlnPlot(sub, features = epithelialfeatures)
+
+# group markers
+
+cluster3.markers <- FindMarkers(ibc.combined.sct, ident.1 = "?3", only.pos = TRUE, min.pct = 0.25, logfc.threshold = 0.25, )
+head(cluster3.markers, n = 5)
+
+cl_markers <-  cluster3.markers %>%
+  arrange(avg_log2FC, p_val_adj) %>% rownames()
+
+# DE between cluster 3 and epithelial cells, and CAFs
+sub <- subset(ibc.combined.sct, idents = c("?3", "Epithelial", "CAFs"))
+sub <- PrepSCTFindMarkers(sub)
+de_genes <- tibble::tibble(Seurat::FindAllMarkers(object = sub, only.pos = TRUE, min.pct = 0.25, logfc.threshold = 0.25, ))
+
+# Default output.
+p <- SCpubr::do_GroupwiseDEPlot(sample = sub,
+                                de_genes = de_genes,
+                                min.cutoff = 1)
+temp_png_function("../data/01_IBC_analysis/01_IBC_cluster_assignments/230105_CL3_DE_epi_cafs.png")
+p
+dev.off()
+
+
+
+# markers of B Cell clusters on reference dataset
+
+ref_seurat_small_B <- subset(ref_seurat_small,  subset = celltype_major == "B-cells")
+ref_seurat_small_plasma <- subset(ref_seurat_small,  subset = celltype_major == "Plasmablasts")
+ref_seurat_small_B <- merge(ref_seurat_small_B, ref_seurat_small_plasma)
+
+levels(ibc.markers$cluster)
+n = "B_memory"
+cl_markers <-  ibc.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 12, order_by = avg_log2FC) %>% filter(cluster == n) %>% .$gene
+
+
+temp_png_function("../data/01_IBC_analysis/01_IBC_cluster_assignments/230105_CL3_vs_reference_Bcells.png")
+VlnPlot(ref_seurat_small_B, features = cl_markers, pt.size = 0, group.by = "celltype_minor")
+dev.off()
+
+
+# Set necessary enrichR global options. This is copied from EnrichR code to avoid having to load the package.
+suppressMessages({
+  options(enrichR.base.address = "https://maayanlab.cloud/Enrichr/")
+  options(enrichR.live = TRUE)
+  options(modEnrichR.use = TRUE)
+  options(enrichR.sites.base.address = "https://maayanlab.cloud/")
+  options(enrichR.sites = c("Enrichr", "FlyEnrichr", "WormEnrichr", "YeastEnrichr", "FishEnrichr"))
+  
+  # Set the search to Human genes.
+  enrichR::setEnrichrSite(site = "Enrichr")
+  
+  websiteLive <- TRUE
+  dbs <- enrichR::listEnrichrDbs()
+  # Get all the possible databases to query.
+  dbs <- sort(dbs$libraryName)
+})
+
+# Choose the dataset to query against.
+dbs_use <- c("GO_Biological_Process_2021", 
+             "GO_Cellular_Component_2021", 
+             "Azimuth_Cell_Types_2021")
+
+# GO enrichment
+n <- "?3"
+genes <- ibc.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 20, order_by = avg_log2FC) %>% filter(cluster == n) %>% .$gene
+
+# Retrieve the enriched terms.
+enriched_terms <- enrichR::enrichr(genes, dbs_use)
+enriched_terms
+
+# Default plot.
+p <- SCpubr::do_TermEnrichmentPlot(enriched_terms = enriched_terms)
+for(i in 1:length(p)){
+  temp_png_function(paste0("../data/01_IBC_analysis/01_IBC_cluster_assignments/230105_CL3_enrichment_terms_", i, ".png"))
+  print(p[[i]])
+  dev.off()
+}
+
+
+
+
+
+# 08 cluster 9 ####
+
+n = "?9"
+cl_markers <-  ibc.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 12, order_by = avg_log2FC) %>% filter(cluster == n) %>% .$gene
+
+temp_png_function("../data/01_IBC_analysis/01_IBC_cluster_assignments/230105_CL9_vs_reference_major.png")
+VlnPlot(ref_seurat_small, features = cl_markers, pt.size = 0, group.by = "celltype_major")
+dev.off()
+
+
+#GO terms
+n <- "?9"
+genes <- ibc.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 20, order_by = avg_log2FC) %>% filter(cluster == n) %>% .$gene
+
+# Retrieve the enriched terms.
+enriched_terms <- enrichR::enrichr(genes, dbs_use)
+enriched_terms
+
+# Default plot.
+p <- SCpubr::do_TermEnrichmentPlot(enriched_terms = enriched_terms)
+for(i in 1:length(p)){
+  temp_png_function(paste0("../data/01_IBC_analysis/01_IBC_cluster_assignments/230105_CL9_enrichment_terms_", i, ".png"))
+  print(p[[i]])
+  dev.off()
+}
+
+
+
+
+# 09 enrichment score heatmap ####
+# Define list of genes.
+genes <- list("Epithelial_Cancer" = c("EPCAM", "KRT19"),
+              "CAFs" = c("PDGFRA", "COL1A1"),
+              "Naive CD4+ T" = c("IL7R", "CCR7"),
+              "CD14+ Mono" = c("CD14", "LYZ"),
+              "Memory CD4+" = c("S100A4"),
+              "B" = c("MS4A1"),
+              "CD8+ T" = c("CD8A"),
+              "FCGR3A+ Mono" = c("FCGR3A", "MS4A7"),
+              "NK" = c("GNLY", "NKG7"),
+              "DC" = c("FCER1A", "CST3"))
+
+# Default parameters.
+p <- SCpubr::do_EnrichmentHeatmap(sample = ibc.combined.sct,
+                                  input_gene_list = genes,
+                                  viridis_direction = -1)
+p
+
+
+
+
+
+# 10 correlation matrix ####
+# Default values.
+DefaultAssay(ibc.combined.sct) <- "integrated"
+#ibc.combined.sct <- FindVariableFeatures(ibc.combined.sct)
+p <- SCpubr::do_CorrelationPlot(sample = ibc.combined.sct, 
+                                cell_size = 10,  column_names_rot = 45)
+p
+
+# with reference
+# merge first, then plot correlation heatmap
+load("../data/Rdata/230104_ibc_and_reference_small_merged.Rdata")
+
+p <- SCpubr::do_CorrelationPlot(sample = ibc.ref.combined, 
+                                cell_size = 5,  column_names_rot = 45)
+
+temp_png_function_longer("../data/01_IBC_analysis/01_IBC_cluster_assignments/230105_correlationheatmap_withref.png")
+par(mar=c(20,5,2,2)+.1)
+p
+dev.off()
+
+
+
+# 11 run liana interaction analysis ####
+#devtools::install_github("enblacar/SCpubr", ref = "v1.0.4-dev-stable")
+#library(SCpubr)
+load( "../data/01_IBC_analysis/02_interaction_analysis/230109_ibc_liana_output.Rdata")
+# Ligand Receptor analysis plot.
+p <- SCpubr::do_LigandReceptorPlot(liana_output = liana_output) + theme(axis.text.x = element_text(angle = 90)) +
+  theme(strip.text.x = element_text(angle = 90))
+temp_png_function_big("../data/01_IBC_analysis/02_interaction_analysis/230109_all_interactions.png")
+p
+dev.off()
+
+# reduced set of cells previously found to interact
+load("../data/01_IBC_analysis/02_interaction_analysis/230109_ibc_liana_output_interacting_only.Rdata")
+p <- SCpubr::do_LigandReceptorPlot(liana_output = liana_output_int) + theme(axis.text.x = element_text(angle = 90)) +
+  theme(strip.text.x = element_text(angle = 90))
+temp_png_function_big("../data/01_IBC_analysis/02_interaction_analysis/230109_interacting_only.png")
+p
+dev.off()
+
+
+
+
+
+# 12 what is cluster 15? ####
+
+#GO terms
+n <- "?15 "
+genes <- ibc.markers %>%
+  group_by(cluster) %>%
+  slice_max(n = 100, order_by = avg_log2FC) %>% filter(cluster == n) %>% .$gene
+
+# Retrieve the enriched terms.
+enriched_terms <- enrichR::enrichr(genes, dbs_use)
+enriched_terms
+
+# Default plot.
+p <- SCpubr::do_TermEnrichmentPlot(enriched_terms = enriched_terms)
+for(i in 1:length(p)){
+  temp_png_function(paste0("../data/01_IBC_analysis/01_IBC_cluster_assignments/230109_CL15_enrichment_terms_", i, ".png"))
+  print(p[[i]])
+  dev.off()
+}
+p
+
+# >>>> cluster15 are plasmacytoid dendritic cells 
+
+# how do DCs look like in reference?
+load("../data/old/01_refatlas/refatlas_seurat_downsampled_500_cells.Rdata")
+ref_seurat_small <- PrepSCTFindMarkers(ref_seurat_small)
+ref_markers_DCs <- Seurat::FindMarkers(ref_seurat_small, ident.1 = "DCs", only.pos = TRUE, min.pct = 0.25, logfc.threshold = 0.25)
+genes = ref_markers_DCs %>% arrange(desc(avg_log2FC)) %>% rownames() %>% .[1:100]
+enriched_terms <- enrichR::enrichr(genes, dbs_use)
+enriched_terms
+
+# Default plot.
+p <- SCpubr::do_TermEnrichmentPlot(enriched_terms = enriched_terms)
+for(i in 1:length(p)){
+  temp_png_function(paste0("../data/01_IBC_analysis/01_IBC_cluster_assignments/230109_DCs_enrichr_ref_", i, ".png"))
+  print(p[[i]])
+  dev.off()
+}
+
+
+
+# 13 use seurat to predict cell labels based on reference ####
+
+load("../data/old/01_refatlas/refatlas_seurat.Rdata")
+
+
+#DefaultAssay(ibc.combined.sct) <- "RNA"
+prediction.anchors <- FindTransferAnchors(reference = ref_seurat_small, query = ibc.combined.sct,
+                                        dims = 1:30, reference.reduction = "pca")
+
+# minor cell type
+predicted_celltype_minor <- TransferData(anchorset = prediction.anchors, refdata = ref_seurat_small$celltype_minor,
+                            dims = 1:30)
+
+ibc.combined.sct$celltype_minor = predicted_celltype_minor$predicted.id
+# plot
+temp_png_function_big("../data/01_IBC_analysis/01_IBC_cluster_assignments/230111_IBC_UMAP_celltype_minor.png")
+DimPlot(ibc.combined.sct, group.by = "celltype_minor", label = T, repel = T)
+dev.off()
+
+pancreas.query <- AddMetaData(ibc.combined.sct, metadata = predicted_celltype_minor)
+
+# > make bar plot with x > assigned clusters, y > predictions (or histogram, split by assigned cluster)
+temp_png_function_big("../data/01_IBC_analysis/01_IBC_cluster_assignments/230109_celltype_assigned_vs_predicted.png")
+ggplot(pancreas.query@meta.data, aes(x = celltype_assigned, y = predicted.id)) + geom_count() + theme(axis.text.x = element_text(angle = 90))
+dev.off()
+
+# major cell type
+predicted_celltype_major <- TransferData(anchorset = prediction.anchors, refdata = ref_seurat_small$celltype_major,
+                                         dims = 1:30)
+pancreas.query <- AddMetaData(ibc.combined.sct, metadata = predicted_celltype_major)
+
+out <- SCpubr::do_AzimuthAnalysisPlot(sample = pancreas.query,
+                                      annotation.labels = "predicted.id",
+                                      annotation.scoring = "prediction.score.max",
+                                      font.size = 18)
+
+SeuratData::AvailableData()
+
+# > make bar plot with x > assigned clusters, y > predictions (or histogram, split by assigned cluster)
+temp_png_function_big("../data/01_IBC_analysis/01_IBC_cluster_assignments/230109_celltype_assigned_vs_predicted_major.png")
+ggplot(pancreas.query@meta.data, aes(x = celltype_assigned, y = predicted.id)) + geom_count() + theme(axis.text.x = element_text(angle = 90))
+dev.off()
+
+
+
+
+# 14 use Azimuth to predict cell labels based on reference ####
+
+#remotes::install_github('satijalab/azimuth', ref = 'master')
+ref_seurat_small <- FindNeighbors(ref_seurat_small, dims = 1:10)
+#ref_seurat_small <- FindClusters(ref_seurat_small, resolution = 0.5 )
+ ref_seurat_small <- RunSPCA(ref_seurat_small, graph = "RNA_snn")
+ 
+ sample <- Azimuth::RunAzimuth(query = ibc.combined.sct,
+                               reference = ref_seurat_small,
+                               annotation.levels = 'celltype_minor')
+ 
+ # Generate an Azimuth report.
+ out <- SCpubr::do_AzimuthAnalysisPlot(sample = sample,
+                                       annotation.labels = "celltype_minor",
+                                       annotation.scoring = "celltype_minor.score",
+                                       font.size = 18)
+
+
+
+#15 pathway activity ####
+# Define your sample and assay.
+sample <- ibc.combined.sct
+assay <- "SCT"
+
+# Retrieve prior knowledge network.
+#BiocManager::install("decoupleR")
+network <- decoupleR::get_progeny(organism = "human")
+
+# Run weighted means algorithm.
+activities <- decoupleR::run_wmean(mat = as.matrix(sample@assays[[assay]]@data),
+                                   network = network,
+                                   .source = "source",
+                                   .targe = "target",
+                                   .mor = "weight",
+                                   times = 100,
+                                   minsize = 5)
+
+#save(activities, file = "../data/01_IBC_analysis/230110_ref_pathway_analysis_activities.Rdata")
+load(file = "../data/01_IBC_analysis/230110_ibc_pathway_analysis_activities.Rdata")
+# General heatmap.
+out <- SCpubr::do_PathwayActivityPlot(sample = sample,
+                                      activities = activities,  min.cutoff = -1,
+                                      max.cutoff = 1.5, column_names_rot = 90, enforce_symmetry = F)
+p <- out$heatmaps$average_scores
+p
+temp_png_function("../data/01_IBC_analysis/03_pathway_and_TF_analysis/230110_ref_pathway_activities.png")
+p
+dev.off()
+
+
+
+
+
+#16 TF factor activity
+
+# Define your sample and assay.
+Idents(ref_seurat_small) = ref_seurat_small$celltype_major
+sample <- ref_seurat_small
+assay <- "SCT"
+
+# Retrieve prior knowledge network.
+network <- decoupleR::get_dorothea(organism = "human",
+                                   levels = c("A", "B", "C"))
+
+# Run weighted means algorithm.
+activities <- decoupleR::run_wmean(mat = as.matrix(sample@assays[[assay]]@data),
+                                   network = network,
+                                   .source = "source",
+                                   .targe = "target",
+                                   .mor = "mor",
+                                   times = 100,
+                                   minsize = 5)
+save(activities, file = "../data/01_IBC_analysis/230110_ref_TF_analysis_activities.Rdata")
+# General heatmap.
+out <- SCpubr::do_TFActivityPlot(sample = sample,
+                                 activities = activities, plot_FeaturePlots = T)
+p <- out$heatmaps$average_scores
+temp_png_function("../data/01_IBC_analysis/03_pathway_and_TF_analysis/230110_ibc_TF_analysis.png")
+p
+dev.off()

@@ -1,0 +1,26 @@
+{
+    "id": "7E13EF2C",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/thesis/240722_plot_demultiplexing_efficiency.R",
+    "project_path": null,
+    "type": "r_source",
+    "hash": "407628337",
+    "contents": "",
+    "dirty": false,
+    "created": 1721659254054.0,
+    "source_on_save": false,
+    "relative_order": 6,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "51,51",
+        "scrollLine": "32"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1722861066,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1722861066316,
+    "read_only": false,
+    "read_only_alternatives": []
+}

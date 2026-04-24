@@ -1,0 +1,26 @@
+{
+    "id": "10B767DC",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/thesis/240807-QC-figure.R",
+    "project_path": null,
+    "type": "r_source",
+    "hash": "1929621363",
+    "contents": "",
+    "dirty": false,
+    "created": 1723019132289.0,
+    "source_on_save": false,
+    "relative_order": 5,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "8,0",
+        "scrollLine": "0"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1723019396,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1723019396291,
+    "read_only": false,
+    "read_only_alternatives": []
+}

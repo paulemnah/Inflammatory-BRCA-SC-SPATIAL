@@ -1,0 +1,554 @@
+#!/bin/Rscript
+
+# 1 setup #####
+setwd("/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/")
+.libPaths("../data/00_raw/00_Rlibs/")
+library(Seurat)
+#options(Seurat.object.assay.version = 'v5')
+library(dplyr)
+library(data.table)
+library(RColorBrewer)
+library(ggplot2)
+library(SoupX)
+library(scater)
+library(scDblFinder)
+
+source("00_seurat_accessories/02_temp_png_functions.R")
+
+
+samples = read.csv("00.2_samples.csv")
+
+
+# 1 get the raw cell matrices for all multiplexes
+# a) process with SoupX
+# b) Downstream, create Seurat Objects with only the cells from the assignment confidence table (like in HTODemux tutorial)
+multis = c('10x4A', '10x4B', '10X5Apost', '10X5Bl' , '10X5Cl')
+sr_counts = list.files('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/02_demultiplexing/', pattern = '_souporcell$', include.dirs = T)
+sr_counts = sr_counts[c(4,5,1,2,3)] # match the order of 'multis'
+soc_outs = list.files('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/05_souporcell/', include.dirs = T, full.names = T, pattern = '^\\d')
+soc_outs = soc_outs[c(4,5,1,2,3)]
+
+seurats_multi = list() # create list to add seurat objects to
+
+
+CMOsets = list(
+  `10x4A` = paste0(c(251:254), '-totalseqB'),
+  `10x4B` = paste0(c(251:254), '-totalseqB'),
+  `10X5Apost` = paste0(c(251:255), '-totalseqB'),
+  `10X5Bl` = paste0(c(251:258), '-totalseqB'),
+  `10X5Cl` = paste0(c(251:258), '-totalseqB')
+)
+
+# sample IDs from CSV file
+samplesheetIDs = list(
+  `10x4A` = c(12:15),
+  `10x4B` = c(16:19),
+  `10X5Apost` = c(36:40),
+  `10X5Bl` = c(20:27),
+  `10X5Cl` = c(28:35)
+)
+
+
+# the purpose of this for loop is to retieve the souporcell clusters (clustering according to SNP profile) and correlate with
+# cell hashing CMOs. 
+# Then assign the cells to each sample based on the SNP profile, and each SNP profile to a samplename based on the frequency of CMO tags
+
+# run only for samples where hashing didn't work well, and SNP profiles are clear
+# run for 1,2
+#3: no clear separation, 4&5 contain two samples with same snp profile (1229) & one sample without cells (254)
+#for(i in 1:length(multis)){
+for(i in c(1,2)){
+  m = multis[i]
+  multi_dir = paste0('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/02_demultiplexing/', m)
+  count_dir = paste0('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/02_demultiplexing/',sr_counts[i],'/outs') # the directory on which cellranger count was run (without the multiplexing information)
+  # load raw counts for entire mutliplex and estimate ambient RNA contamination; then correct the count matrix
+  sc = load10X(count_dir)
+  pdf(paste0("../thesis/figures/240805-SoupX-",m,".pdf"), width = 4, height = 4)
+  sc = autoEstCont(sc, doPlot = T)
+  dev.off()
+  corr.counts = adjustCounts(sc)  #  get ambient-RNA corrected count matrix
+  
+
+  
+  
+  # create seurat object with corrected count matrix and add CMO information
+  data = Seurat::Read10X(paste0(multi_dir,"/outs/multi/count/raw_feature_bc_matrix"))
+  seurat_object = CreateSeuratObject(counts = corr.counts, min.features = 300) # note that I'm using the corrected counts here!
+
+  
+  
+  # get the droplets assigned as containing a cell by cellranger
+  cells <- fread(paste0(multi_dir,"/outs/multi/multiplexing_analysis/assignment_confidence_table.csv"),select = c("Barcode"))
+  seurat_object_use <- subset(seurat_object, cells = cells$Barcode) 
+  
+  #create the hashing assay object
+  tmp = CreateAssayObject(counts = data$`Multiplexing Capture`)
+  tmp = subset(tmp, cells = colnames(seurat_object_use))
+  
+  # add as "CMO" assay
+  seurat_object_use[['CMO']] = tmp
+
+  
+  # add SoupOrCell classification
+  soc = read.table(paste0(soc_outs[i], '/clusters.tsv'), header = T)
+  soc = soc %>%
+    dplyr::filter(barcode %in% colnames(seurat_object_use))
+  soc = soc[order(match(soc$barcode,rownames(seurat_object_use@meta.data))),]
+  
+  if(all(soc$barcode == colnames(seurat_object_use))){
+    print('Cell names from soc and seurat object check out')
+    seurat_object_use$SOC_class = soc$assignment
+    seurat_object_use$SOC_nplet = soc$status
+  }
+  
+  ## also run Seurat demux pipeline and add results to metadata
+  
+  # subset CMOs (only include CMOs used in the particular sample)
+  seurat_object_cmo = seurat_object_use
+  DefaultAssay(seurat_object_cmo)<-"CMO"
+  seurat_object_cmo <- subset(seurat_object_cmo, features = CMOsets[[m]])
+  seurat_object_cmo = subset(x = seurat_object_cmo, subset = nCount_CMO > 0)
+  
+  #normalise
+  seurat_object_norm <- NormalizeData(seurat_object_cmo, assay = "CMO", normalization.method = "CLR")
+  #demux
+   seurat_object_demux <- HTODemux(seurat_object_norm, assay = "CMO", positive.quantile = 0.99)
+  #results
+   table(seurat_object_demux$CMO_classification.global)
+   
+   #add metadata to original seurat object
+   seurat_object_use = subset(seurat_object_use, cells = colnames(seurat_object_demux))
+   seurat_object_use = AddMetaData(seurat_object_use, metadata = dplyr::select(seurat_object_demux@meta.data, starts_with('CMO')))
+ 
+   
+   # heatmaps of tables of results
+   pheatmap::pheatmap(table(seurat_object_use$SOC_class, seurat_object_use$CMO_classification))
+   pheatmap::pheatmap(table(seurat_object_use$SOC_nplet, seurat_object_use$CMO_classification.global))
+   # of doublets
+   doubletdf = filter(seurat_object_use@meta.data, CMO_classification.global == 'Doublet' & SOC_nplet == 'doublet')
+   pheatmap::pheatmap(table(doubletdf$SOC_class, doubletdf$CMO_classification))
+   
+   seurat_object_unfilt = seurat_object_use
+   
+   # remove all doublets (the main purpose is to capture those cells that are negative in terms of CMOs, but can be assign via their SNP profiles as singlet)
+   seurat_object_use = subset(seurat_object_use, subset = SOC_nplet == 'singlet')
+   seurat_object_use = subset(seurat_object_use, subset = CMO_classification.global == 'Doublet', invert = T)
+   
+   # heatmap of filtered classfication
+   dev.off()
+  pdf(paste0("../thesis/figures/240805-results-map-snp-demux-",m,".pdf"), width = 4, height = 4)
+   pheatmap::pheatmap(table(seurat_object_use$SOC_class, seurat_object_use$CMO_classification), display_numbers = T, number_format = "%.0f", cluster_rows = F, cluster_cols = F, legend = F)
+   dev.off()
+   
+## create low dim representation, to visualise cell clusters
+#  seurat_object_use <- SCTransform(seurat_object_use, vst.flavor = "v2") 
+#  seurat_object_use <- seurat_object_use %>%
+#    RunPCA(npcs = 30, verbose = FALSE) %>%
+#    RunUMAP(reduction = "pca", dims = 1:30, verbose = FALSE) %>%
+#    FindNeighbors(reduction = "pca", dims = 1:30, verbose = FALSE) %>%
+#    FindClusters(resolution = 0.7, verbose = FALSE) 
+#  
+#  p1 = DimPlot(seurat_object_use, reduction = 'umap', group.by = 'SOC_class', cols = 'Paired')
+#  p2 = DimPlot(seurat_object_use, reduction = 'umap', group.by = 'CMO_classification', cols = 'Paired')
+#  p1 | p2
+  
+  
+ # HoverLocator(p1, information = FetchData(object = seurat_object_use, vars = 'SOC_class'))
+  
+  
+  
+  #to save iteration results:
+  # 1: add the CMO ID to each cell according to SOC class
+  tmpdf = seurat_object_use@meta.data %>% filter(CMO_classification != "Negative") 
+  tmpdf = table(tmpdf$SOC_class, tmpdf$CMO_classification)
+  CMOs = apply(tmpdf, MARGIN = 1, function(x){names(x)[which.max(x)]})
+  sorted_CMOs <- CMOs[order(CMOs)]
+  
+  # 2: split seurat object and name list according to sample name
+  seurat_object_use$SOC_class = as.integer(seurat_object_use$SOC_class)
+  seurat_object_use$SOC_class = factor(seurat_object_use$SOC_class, levels = names(sorted_CMOs)) #transform to factor with the levels in the corrected order (i.e. increasing CMO number)
+  
+  seu_obj_lst = SplitObject(seurat_object_use, split.by = 'SOC_class')
+  seu_obj_lst = seu_obj_lst[names(sorted_CMOs)]
+  
+  names(seu_obj_lst) = unlist(samplesheetIDs[i]) # name the individual items according to their position in the sample sheet CSV file
+  
+  # 3: add to results list
+  for(r in 1:length(seu_obj_lst)){
+    seurats_multi[[names(seu_obj_lst)[r]]] = seu_obj_lst[[r]]
+  }
+}
+
+
+
+# run the loop again (without souporcell steps) for samples where SoupOrCell classification doesn't work (for above reasons)
+for(i in c(3,4,5)){
+  m = multis[i]
+  multi_dir = paste0('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/02_demultiplexing/', m)
+  count_dir = paste0('/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/02_demultiplexing/',sr_counts[i],'/outs') # the directory on which cellranger count was run (without the multiplexing information)
+  # load raw counts for entire mutliplex and estimate ambient RNA contamination; then correct the count matrix
+  sc = load10X(count_dir)
+  sc = autoEstCont(sc, doPlot = F)
+  corr.counts = adjustCounts(sc)  #  get ambient-RNA corrected count matrix
+  
+  
+  
+  
+  # create seurat object with corrected count matrix and add CMO information
+  data = Seurat::Read10X(paste0(multi_dir,"/outs/multi/count/raw_feature_bc_matrix"))
+  seurat_object = CreateSeuratObject(counts = corr.counts, min.features = 300) # note that I'm using the corrected counts here!
+  
+  
+  
+  # get the droplets assigned as containing a cell by cellranger
+  cells <- fread(paste0(multi_dir,"/outs/multi/multiplexing_analysis/assignment_confidence_table.csv"),select = c("Barcode"))
+  seurat_object_use <- subset(seurat_object, cells = cells$Barcode) 
+  
+  #create the hashing assay object
+  tmp = CreateAssayObject(counts = data$`Multiplexing Capture`)
+  tmp = subset(tmp, cells = colnames(seurat_object_use))
+  
+  # add as "CMO" assay
+  seurat_object_use[['CMO']] = tmp
+  
+  
+
+  # subset CMOs (only include CMOs used in the particular sample)
+  seurat_object_cmo = seurat_object_use
+  DefaultAssay(seurat_object_cmo)<-"CMO"
+  seurat_object_cmo <- subset(seurat_object_cmo, features = CMOsets[[m]])
+  seurat_object_cmo = subset(x = seurat_object_cmo, subset = nCount_CMO > 0)
+  
+  #normalise
+  seurat_object_norm <- NormalizeData(seurat_object_cmo, assay = "CMO", normalization.method = "CLR")
+  #demux
+  seurat_object_demux <- HTODemux(seurat_object_norm, assay = "CMO", positive.quantile = 0.99)
+  #results
+  table(seurat_object_demux$CMO_classification.global)
+  
+  #add metadata to original seurat object
+  seurat_object_use = subset(seurat_object_use, cells = colnames(seurat_object_demux))
+  seurat_object_use = AddMetaData(seurat_object_use, metadata = dplyr::select(seurat_object_demux@meta.data, starts_with('CMO')))
+  
+  
+  
+  #keep only cells with clear CMO assignment (remove doublets and negatives)
+  seurat_object_use = subset(seurat_object_use, subset = CMO_classification.global == 'Singlet')
+  
+  
+  ## create low dim representation, to visualise cell clusters
+  #  seurat_object_use <- SCTransform(seurat_object_use, vst.flavor = "v2") 
+  #  seurat_object_use <- seurat_object_use %>%
+  #    RunPCA(npcs = 30, verbose = FALSE) %>%
+  #    RunUMAP(reduction = "pca", dims = 1:30, verbose = FALSE) %>%
+  #    FindNeighbors(reduction = "pca", dims = 1:30, verbose = FALSE) %>%
+  #    FindClusters(resolution = 0.7, verbose = FALSE) 
+  #  
+  #  p1 = DimPlot(seurat_object_use, reduction = 'umap', group.by = 'SOC_class', cols = 'Paired')
+  #  p2 = DimPlot(seurat_object_use, reduction = 'umap', group.by = 'CMO_classification', cols = 'Paired')
+  #  p1 | p2
+  
+  
+  # HoverLocator(p1, information = FetchData(object = seurat_object_use, vars = 'SOC_class'))
+  
+  
+  
+  #to save iteration results:
+  # 1: add the CMO ID to each cell according to SOC class
+  CMOs = unique(seurat_object_use$CMO_classification)
+  sorted_CMOs <- CMOs[order(CMOs)]
+  
+  # 2: split seurat object and name list according to sample name
+  seu_obj_lst = SplitObject(seurat_object_use, split.by = 'CMO_classification')
+  seu_obj_lst = seu_obj_lst[sorted_CMOs]
+  
+  names(seu_obj_lst) = unlist(samplesheetIDs[i]) # name the individual items according to their position in the sample sheet CSV file
+  
+  # 3: add to results list
+  for(r in 1:length(seu_obj_lst)){
+    seurats_multi[[names(seu_obj_lst)[r]]] = seu_obj_lst[[r]]
+  }
+}
+
+
+
+
+
+
+seurats = list()
+
+
+# this loop is run for all samples (single-lane and multiplex samples from the section above)
+for(i in 1:nrow(samples)){
+  
+  plots = list()
+  
+  # assign all the relvant info for each sample to a variable
+  filepath = samples[i,"rawfilepath"]
+  samplename = samples[i,"sample_name"]
+  sampletype = samples[i,"sample_type"]
+  bctype =  samples[i,"bctype"]
+  multiplex= samples[i,"is_multiplex"]
+  batch= samples[i,"batch"]
+  subtype = samples[i,"subtype"]
+  location = samples[i, 'location']
+  replicate = samples[i,'replicate']
+  
+  # to see progress in output
+  print(paste(i, samplename, sampletype, replicate, sep=' '))
+  
+  # 01 load data while removing ambient RNA with SoupX ####
+  
+  if(multiplex == F){
+    #sc = load10X(Sys.glob(paste0(filepath, "/*",samplename , "/",sampletype, "/", '/paired/merged-alignment/*cellranger*/')))
+    sc = load10X(Sys.glob(paste0(filepath, "/*",samplename , "_",sampletype, "/outs/")))
+    sc = autoEstCont(sc)
+    out = adjustCounts(sc)
+    sce = SingleCellExperiment(list(counts=out))
+    # 02 identify doublets with scDblFinder ####
+    sce <- scDblFinder(sce)
+    #table(sce$scDblFinder.class)
+    
+    
+
+  }else if(multiplex == T){
+    # find the seurat object from the list, which matches the current sample
+    sce = seurats_multi[[as.character(i)]]
+    sce = as.SingleCellExperiment(sce)
+    
+    # scDblFinder doesn't always work, especially in cases where there are very few cells in sample. In those cases, skip and add NA
+    tryCatch({
+      sce <- scDblFinder(sce)
+    }, error=function(e){
+      cat("ERROR :",conditionMessage(e), "\n")})
+    if(is.null(sce$scDblFinder.class)){
+      sce$scDblFinder.class = "not available" 
+    sce$scDblFinder.score = "not available"   
+    sce$scDblFinder.weighted = "not available"  
+    sce$scDblFinder.cxds_score = "not available" 
+    }
+    
+  }
+  
+  
+
+  
+  
+  # 03 add per cell QC metrics, and filter outliers based on MAD ####
+  
+  
+  # add study and sample info as metadata
+  sce$study = "SK"
+  sce$patient = samplename
+  sce$samplenumber = sampletype
+  sce$sample = paste(samplename, sampletype, replicate, sep = "_")
+  sce$bc_type = bctype
+  sce$batch = batch
+  sce$subtype = subtype
+  sce$location = location
+  sce$replicate = replicate
+  
+  
+  
+  
+  
+  is.mito <- grep("MT-", rownames(sce))
+  
+  #sce = scater::quickPerCellQC(sce, subsets=list(Mito=is.mito), )
+  
+  sce = addPerCellQCMetrics(sce, subsets=list(Mito=is.mito))
+  
+  
+  sce_raw = sce
+  
+  
+  p_filterdoublet =   plotColData(sce_raw, x = "total", y="subsets_Mito_percent", colour_by = "scDblFinder.class")
+  p_filterdoublet
+  
+  #sce = sce[,sce$scDblFinder.class == "singlet"]
+  sce_singlet = sce[,sce$scDblFinder.class == "singlet"]
+  
+  filt_total = isOutlier(sce$total, nmads = 3, type = 'both')
+  filt_mito = isOutlier(sce$subsets_Mito_percent, nmads = 3, 'both')
+  
+  
+  sce = sce[,!filt_total&!filt_mito]
+  
+  dim(sce_singlet)
+  dim(sce)
+  
+#  plots for manual QC  
+  sce_raw$filtered = ifelse(!filt_total, "No", "UMIs")
+  
+  p_filterUMI =   plotColData(sce_raw, x = "total", y="subsets_Mito_percent", colour_by = "filtered")
+  
+  sce_raw$filtered = ifelse(!filt_mito, "No", "percent.mito")
+  
+  p_filterMITO =   plotColData(sce_raw, x = "total", y="subsets_Mito_percent", colour_by = "filtered")
+  
+  p_filterUMI | p_filterMITO  | p_filterdoublet
+  
+  
+  plots[["p_filterdoublet"]] =  p_filterdoublet
+  plots[["p_filterUMI"]] =  p_filterUMI
+  plots[["p_filterMITO"]] =  p_filterMITO
+  
+  # also add a (lenient) hard filter for mito, in case outlier approach fails
+  
+  sce = sce[,sce$subsets_Mito_percent <= 25]
+  
+  
+  
+  
+  
+  
+  
+  # add sample name to colnames
+  
+  colnames(sce) = paste(samplename, sampletype, replicate, colnames(sce), sep = "_")
+  colnames(sce)[1:5]
+  
+  
+  
+  
+  
+  
+  # save in useful formats
+  
+  save(sce, file = paste0('../data/00_raw/03_preprocessed/sce/',bctype, '_', samplename,'_', sampletype, '_', replicate,'.RData'))
+  
+  seurat = Seurat::as.Seurat(sce, data = NULL)
+  save(seurat, file = paste0('../data/00_raw/03_preprocessed/seurat/',bctype, '_',samplename,'_', sampletype, '_', replicate,'.RData'))
+  
+  MuDataSeurat::WriteH5AD(seurat, paste0('../data/00_raw/03_preprocessed/h5ad/',bctype, '_',samplename,'_', sampletype, '_', replicate,'.h5ad'), assay="RNA")
+  
+  save(sce_raw, file = paste0('../data/00_raw/03_preprocessed/raw/',bctype, '_',samplename,'_', sampletype, '_', replicate,'.RData'))
+  
+  dir.create(paste0('../data/00_raw/03_preprocessed/plots/',bctype, '_',samplename,'_', sampletype, '_', replicate))
+  for(pl in 1:length(plots)){
+    png_function_small(paste0('../data/00_raw/03_preprocessed/plots/',bctype, '_',samplename,'_', sampletype, '_', replicate, '/',names(plots)[pl],'.png'))
+    print(plots[[pl]])
+    dev.off()
+  }
+  # exportSCE(
+  #   sce,
+  #   samplename = paste(samplename, sampletype, sep = '_'),
+  #   directory = "../data/00_raw/03_preprocessed/",
+  #   type = "Cells",
+  #   format = c("SCE", "AnnData", "Seurat")
+  # )
+  
+  smpl = paste(samplename, sampletype, replicate, sep = '_')
+  seurats[smpl] = seurat
+}
+
+
+save(seurats, file = '../data/tmp/seurats.Rdata')
+
+exit()
+quit()
+
+load(file = '../data/tmp/seurats.Rdata')
+
+
+# harmonise assay naming 
+for(ele in 1:length(seurats)){
+  if(DefaultAssay(seurats[[ele]]) == "originalexp"){
+    seurats[[ele]] = RenameAssays(seurats[[ele]], originalexp = 'RNA')
+  } else if(DefaultAssay(seurats[[ele]]) == "CMO"){
+    DefaultAssay(seurats[[ele]]) = "RNA"
+  }
+  print(DefaultAssay(seurats[[ele]]))
+  
+  # possibly this step is unnecessary
+  if("nCount_originalexp" %in% colnames(seurats[[ele]]@meta.data)){
+    seurats[[ele]]$nCount_RNA =  seurats[[ele]]$nCount_originalexp
+    seurats[[ele]]$nFeature_RNA =  seurats[[ele]]$nFeature_originalexp
+    seurats[[ele]]$nCount_originalexp <- NULL
+    seurats[[ele]]$nFeature_originalexp <- NULL
+  }
+}
+
+seurats
+
+#######################
+# manual QC  #####
+#######################
+seu_harmony <- merge(seurats[[1]], y = seurats[2:length(seurats)])
+save(seu_harmony, file = '../data/tmp/seu_harmony.Rdata')
+
+
+
+seu_harmony
+head(seu_harmony@meta.data)
+
+#seu_harmony$sample = paste(seu_harmony$sample, seu_harmony$replicate, sep = '_') # if not done before in the creation loop 
+table(seu_harmony$sample)
+VlnPlot(seu_harmony, features = c('nCount_RNA', 'nFeature_RNA', 'subsets_Mito_percent'), group.by = 'batch')
+
+
+#seu_harmony = subset(seu_harmony, subsets_Mito_percent <= 15)
+
+#######################
+# integrate data  #####
+#######################
+
+
+# 1 HARMONY ###################
+seu_harmony <- seu_harmony %>%
+  SCTransform(vst.flavor = "v2", assay = 'RNA') %>%
+  RunPCA(npcs = 30, verbose = FALSE)
+
+#seu_harmony <- SCTransform(seu_harmony, vst.flavor = "v2", assay = 'RNA')
+
+library(harmony)
+
+table(seu_harmony$batch)
+seu_harmony$batch = paste0("Batch_", seu_harmony$batch)
+seu_harmony <- seu_harmony %>% 
+  harmony::RunHarmony('batch', plot_convergence = TRUE, assay.use = 'SCT')
+
+seu_harmony <- seu_harmony %>% RunUMAP(reduction = "harmony", dims = 1:20)
+seu_harmony <-    FindNeighbors(seu_harmony, reduction = "harmony", dims = 1:20)
+seu_harmony <-  FindClusters(seu_harmony, resolution = 0.5) 
+
+
+
+
+DimPlot(seu_harmony, reduction = 'umap', group.by = "patient", cols = 'Paired')
+
+drops <- c("scDblFinder.class","scDblFinder.score", "scDblFinder.weighted", "scDblFinder.cxds_score",
+           "sum", "detected", 'subsets_Mito_sum', 'subsets_Mito_detected')
+seu_harmony@meta.data = seu_harmony@meta.data[ , !(names(seu_harmony@meta.data) %in% drops)]
+head(seu_harmony@meta.data)
+
+
+
+
+save(seu_harmony, file = '../data/tmp/seu_harmony.Rdata')
+load(file = '../data/tmp/seu_harmony.Rdata')
+
+
+# SEURAT INTEGRATION - NOT USED  ###################
+# normalize and run dimensionality reduction on control dataset
+seurats <- lapply(seurats, function(x){SCTransform(vst.flavor = "v2", verbose = FALSE) %>%
+    RunPCA(npcs = 30, verbose = FALSE) %>%
+    RunUMAP(reduction = "pca", dims = 1:30, verbose = FALSE) %>%
+    FindNeighbors(reduction = "pca", dims = 1:30, verbose = FALSE) %>%
+    FindClusters(resolution = 0.7, verbose = FALSE)})
+
+features <- SelectIntegrationFeatures(object.list = seurats, nfeatures = 3000)
+seurats <- PrepSCTIntegration(object.list = seurats, anchor.features = features)
+
+anchors <- FindIntegrationAnchors(object.list = seurats, normalization.method = "SCT",
+                                  anchor.features = features)
+combined <- IntegrateData(anchorset = anchors, normalization.method = "SCT")
+
+
+# save in useful formats
+
+
+save(combined, file = paste0('../data/00_raw/03_preprocessed/seurat_integrated/seurat_integrated.RData'))
+
+MuDataSeurat::WriteH5AD(combined, paste0('../data/00_raw/03_preprocessed/seurat_integrated/seurat_integrated.h5ad'), assay="RNA")
+

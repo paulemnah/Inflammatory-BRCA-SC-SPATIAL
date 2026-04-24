@@ -1,0 +1,31 @@
+"0","for (pair_name in significantly_enriched_pairs) {
+  cell_types <- strsplit(pair_name, ""_"")[[1]]
+  structural_type <- cell_types[1]
+  immunologic_type <- cell_types[2]
+  
+  gene_pairs <- all_gene_pairs[[pair_name]]
+  enriched_pairs <- gene_pairs[is_receptor_ligand_pair[[pair_name]], ]
+  
+  # prepare edges: 
+# Determine the length of the longer vector
+n <- max(length(enriched_pairs$Var1), length(enriched_pairs$Var2))*2
+
+# Initialize an empty vector to store the alternating elements
+combined <- vector(mode = ""list"", length = n)
+
+# Assign alternating elements from vec1 and vec2
+combined[seq(1, n, by = 2)] <- as.character(enriched_pairs$Var1) %>% make.names()
+combined[seq(2, n, by = 2)] <- as.character(enriched_pairs$Var2) %>% make.names()
+
+# Convert the list to a single vector
+combined <- unlist(combined)
+  
+  
+  g <- add_vertices(g, edges = combined)
+  V(g)$type <- c(rep(structural_type, length(subset(marker_genes_df$gene, marker_genes_df$cell_type == structural_type))),
+                 rep(immunologic_type, length(subset(marker_genes_df$gene, marker_genes_df$cell_type == immunologic_type))))
+}
+"
+"2","Error in add_vertices(g, edges = combined) : 
+  argument ""nv"" is missing, with no default
+"

@@ -1,0 +1,6 @@
+"0","# Load the Xenium data
+xenium.obj <- LoadXenium(path, fov = ""fov"")
+"
+"2","Error in LoadXenium(path, fov = ""fov"") : 
+  could not find function ""LoadXenium""
+"

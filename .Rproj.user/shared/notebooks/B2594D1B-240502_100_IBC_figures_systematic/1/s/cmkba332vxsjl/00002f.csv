@@ -1,0 +1,11 @@
+"0","pdf(file = paste0(outpath,""4_T_NK/D_heatmap_normalised.pdf""), width = 4, height = 9)
+draw(htmp, heatmap_legend_side=""bottom"")
+dev.off()
+"
+"1","null device "
+"1","
+"
+"1","          1 "
+"1","
+"
+"0","draw(htmp, heatmap_legend_side=""bottom"")"

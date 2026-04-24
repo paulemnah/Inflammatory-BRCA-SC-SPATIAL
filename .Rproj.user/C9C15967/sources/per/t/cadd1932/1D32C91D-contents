@@ -1,0 +1,17 @@
+Category,num_cells,pct_cells,median_umis,stddev_umis,Sample
+No tag molecules,30,0.2,None,None,Batch 3-1
+No tag assigned,6264,37.5,None,None,Batch 3-1
+1 tag assigned,10174,61.0,None,None,Batch 3-1
+More than 1 tag assigned,251,1.5,None,None,Batch 3-1
+No tag molecules,20,0.1,None,None,Batch 3-2
+No tag assigned,5990,29.8,None,None,Batch 3-2
+1 tag assigned,13416,66.8,None,None,Batch 3-2
+More than 1 tag assigned,692,3.4,None,None,Batch 3-2
+No tag molecules,4,0.1,None,None,Batch 4-1
+No tag assigned,846,13.1,None,None,Batch 4-1
+1 tag assigned,5049,78.3,None,None,Batch 4-1
+More than 1 tag assigned,556,8.6,None,None,Batch 4-1
+No tag molecules,6,0.1,None,None,Batch 4-2
+No tag assigned,1413,18.0,None,None,Batch 4-2
+1 tag assigned,5788,73.5,None,None,Batch 4-2
+More than 1 tag assigned,669,8.5,None,None,Batch 4-2

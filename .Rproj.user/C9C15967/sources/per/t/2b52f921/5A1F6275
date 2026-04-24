@@ -1,0 +1,28 @@
+{
+    "id": "5A1F6275",
+    "path": null,
+    "project_path": null,
+    "type": "object_explorer",
+    "hash": "0",
+    "contents": "",
+    "dirty": false,
+    "created": 1714997976412.0,
+    "source_on_save": false,
+    "relative_order": 6,
+    "properties": {
+        "id": "45512382075c4aba9964c6382b6550f5",
+        "name": "enriched",
+        "title": "enriched",
+        "language": "R",
+        "source_window_id": "",
+        "Source": "Source"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 8533869873248561517,
+    "encoding": "",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1714997976412,
+    "read_only": false,
+    "read_only_alternatives": []
+}

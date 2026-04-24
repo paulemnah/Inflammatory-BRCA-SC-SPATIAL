@@ -1,0 +1,323 @@
+#!/bin/Rscript
+
+#submit via submission script: bash /omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/02.1_submit_seurat_batch.sh  
+
+#provide the following: 
+list.files("/omics/odcf/project/OE0285/bc_microenvironment/sequencing/10x_scRNA_sequencing/view-by-pid/")
+temp_sample_name <- "IBC_KQB5A9"
+temp_tumour_number <- "tumor01"
+
+print(paste0("Processing sample: ", temp_sample_name, " ", temp_tumour_number))
+
+
+## ----setup, include=FALSE----------------------------------------------------------------------------------
+source("00_seurat_accessories/00_load_packages.R")
+source("/omics/odcf/analysis/OE0285_projects/bc_microenvironment/src/00_seurat_accessories/02_temp_png_functions.R")
+
+temp_wd = paste0("/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/03_seurat_by_pid/", temp_sample_name, "/", temp_tumour_number)
+dir.create(temp_wd, showWarnings = F, recursive = T)
+setwd(temp_wd)
+
+temp_filtered_matrix <- Sys.glob(file.path(paste0("/omics/odcf/project/OE0285/bc_microenvironment/sequencing/10x_scRNA_sequencing/view-by-pid/*",
+                                             temp_sample_name,  "/",temp_tumour_number,"/paired/merged-alignment/","*","/filtered_feature_bc_matrix/")))
+
+
+#nGene filtering params
+temp_nGene.high_threshold <- Inf
+temp_nGene.low_threshold <- 250
+
+#nUMI filtering params
+temp_nUMI.high_threshold <- Inf
+temp_nUMI.low_threshold <- 500
+
+#percentage of mitochondrial UMIs
+temp_percent.mito.high_threshold <- 20
+
+# Variables to regress out
+temp_vars.to.regress <-  c("nFeature_RNA", "nCount_RNA")
+
+temp_jackstraw_cutoff <- 0.05
+
+
+dir.create("Rdata")
+dir.create("Figures")
+dir.create("Figures/Metrics/")
+dir.create("Gene_expression_and_stats")
+
+#dir.create("Figures/Gene_markers/")
+#dir.create("Figures/Gene_markers/TSNE/")
+#dir.create("Figures/Gene_markers/UMAP/")
+#dir.create("Figures/TSNE/")
+#dir.create("Figures/UMAP/")
+#dir.create("Figures/Heatmaps/")
+#dir.create("Figures/Cell_type_ID_Garnett/TSNE", recursive = T)
+#dir.create("Figures/Cell_type_ID_Garnett/UMAP", recursive = T)
+#dir.create("Figures/Cell_type_ID_SingleR/TSNE", recursive = T)
+#dir.create("Figures/Cell_type_ID_SingleR/UMAP", recursive = T)
+#
+#dir.create("Matrices_and_metadata")
+#dir.create("Analysis_params_and_Rmd")
+
+
+
+
+
+
+
+
+temp_seurat_10X.data <- Read10X(temp_filtered_matrix)
+
+
+# add unique barcode names
+colnames(x = temp_seurat_10X.data) <- 
+  paste(temp_sample_name, 
+        colnames(x = temp_seurat_10X.data), 
+        sep = '_')
+
+
+saveRDS(temp_seurat_10X.data,
+        "Rdata/01_Read10X_raw_data.RData")
+
+
+seurat_10X <-  CreateSeuratObject(
+  counts = temp_seurat_10X.data,
+  min.cells = 3, 
+  project = temp_sample_name,
+  min.features = 200
+)
+
+Idents(seurat_10X) <- paste(temp_sample_name, temp_tumour_number, sep = "_")
+# mitochondrial content
+temp_mito_pattern <- "^MT-"
+
+seurat_10X[["percent.mito"]] <- PercentageFeatureSet(seurat_10X, 
+                                                     pattern = temp_mito_pattern)
+
+
+# RAW SUMMARY STATS ---------------------------------------------
+
+# barcode rank plot
+temp_barcode_rank_plot <- data.frame(cell_barcode = row.names(seurat_10X@meta.data),
+                                     nUMI = seurat_10X@meta.data$nCount_RNA)
+
+temp_barcode_rank_plot <- temp_barcode_rank_plot[order(-temp_barcode_rank_plot$nUMI),]
+
+temp_barcode_rank_plot <- cbind(temp_barcode_rank_plot,
+                                barcode_number = c(1:length(temp_barcode_rank_plot$cell_barcode)),
+                                sample = temp_sample_name)
+
+temp_ggplot <- ggplot(temp_barcode_rank_plot,
+                      aes(x=barcode_number,
+                          y = nUMI)) + geom_line() + 
+  scale_x_continuous(trans = "log10",
+                     breaks = c(1, 10, 100, 1000, 10000, 100000)) +
+  scale_y_continuous(trans = "log10",
+                     breaks = c(50, 100, 500, 1000, 2000, 5000, 10000, 50000, 100000))
+temp_png_function_small("Figures/Metrics/01_barcode_rank_plot.png")
+print(temp_ggplot)
+dev.off()
+
+
+# filter noise for raw plotting
+seurat_10X <-  subset(x = seurat_10X, 
+                      subset = nCount_RNA > 5)
+seurat_10X <-  subset(x = seurat_10X, 
+                      subset = nFeature_RNA > 5)
+seurat_10X_raw <- seurat_10X
+saveRDS(seurat_10X,
+        "Rdata/02_seurat_object_unprocessed.RData")
+
+options(digits=1)
+temp_raw_data_summary <-
+  as.data.frame(cbind((as.matrix(summary(
+    seurat_10X@meta.data$nFeature_RNA
+  ))),
+  (as.matrix(summary(
+    seurat_10X@meta.data$nCount_RNA
+  ))),
+  (as.matrix(
+    summary(seurat_10X@meta.data$percent.mito)
+  ))))
+
+colnames(temp_raw_data_summary) <-
+  c("#GENES",
+    "#UMIS",
+    "#MITO%")
+
+temp_raw_data_summary$CELLNUMBER <- ncol(seurat_10X)
+temp_raw_data_summary$CELLNUMBER[2:6] <- "NA" 
+
+write.csv(temp_raw_data_summary, 
+          "Gene_expression_and_stats/01_RAW_METRICS.csv", 
+          quote = F, 
+          row.names = T)
+
+# FILTERING  ---------------------------------------------------------
+
+#filter seurat object
+seurat_10X <-  subset(x = seurat_10X, 
+                      subset = nCount_RNA > temp_nUMI.low_threshold
+                      & nCount_RNA < temp_nUMI.high_threshold &
+                        nFeature_RNA > temp_nGene.low_threshold &
+                        nFeature_RNA < temp_nGene.high_threshold &
+                        percent.mito < temp_percent.mito.high_threshold)
+seurat_10X
+temp_df <- data.frame(barcode = colnames(seurat_10X),
+                      status = "passed")
+temp_raw_barcodes <- colnames(seurat_10X_raw)[!colnames(seurat_10X_raw) %in% colnames(seurat_10X)]
+
+if(!length(temp_raw_barcodes) == 0) {
+  temp_dfB <- data.frame(barcode = temp_raw_barcodes,
+                         status = "filtered_out")
+  temp_dfM <- rbind(temp_df, temp_dfB)
+  temp_dfM <- data.frame(row.names = temp_dfM$barcode,
+                         status = temp_dfM$status)
+  temp_dfM_sorted <- 
+    temp_dfM[colnames(seurat_10X_raw),,drop=FALSE]
+  
+  temp_dfM_sorted <- 
+    as.data.frame.matrix(temp_dfM_sorted)
+  
+  seurat_10X_raw <- AddMetaData(seurat_10X_raw,
+                                metadata = temp_dfM_sorted)
+}
+
+if(length(temp_raw_barcodes) == 0) {
+  seurat_10X_raw@meta.data$status <- "passed"
+}
+
+# filtered metrics
+temp_filtered_data_summary <-
+  as.data.frame(cbind((as.matrix(summary(
+    seurat_10X@meta.data$nFeature_RNA
+  ))),
+  (as.matrix(summary(
+    seurat_10X@meta.data$nCount_RNA
+  ))),
+  (as.matrix(
+    summary(seurat_10X@meta.data$percent.mito)
+  ))))
+
+colnames(temp_filtered_data_summary) <-
+  c("#GENES",
+    "#UMIS",
+    "#MITO%")
+
+temp_filtered_data_summary$CELLNUMBER <- ncol(seurat_10X)
+temp_filtered_data_summary$CELLNUMBER[2:6] <- "NA" 
+
+write.csv(temp_filtered_data_summary, 
+          "Gene_expression_and_stats/02_FILTERED_METRICS.csv", 
+          quote = F, 
+          row.names = T)
+
+Idents(object = seurat_10X_raw) <- "status"
+
+# Plots
+temp_png_function("Figures/Metrics/02_FILTERED_VlnPlot_nGene_nUMI_percent_mito.png")
+VlnPlot(
+  object = seurat_10X_raw,
+  features = c("nFeature_RNA",
+               "nCount_RNA",
+               "percent.mito"),
+  cols = 3,
+  split.by = "status"
+)
+dev.off()
+
+temp_png_function("Figures/Metrics/03_FILTERED_GenePlot_nGene_nUMI.png")
+FeatureScatter(object = seurat_10X_raw, 
+               feature1 = "nCount_RNA", 
+               feature2 = "nFeature_RNA",
+               pt.size = 1,
+               group.by = "status")
+dev.off()
+temp_png_function("Figures/Metrics/04_FILTERED_GenePlot_nUMI_percent_mito.png")
+FeatureScatter(object = seurat_10X_raw, 
+               feature1 = "nCount_RNA", 
+               feature2 = "percent.mito",
+               pt.size = 1, 
+               group.by = "status")
+dev.off()
+temp_png_function("Figures/Metrics/05_FILTERED_GenePlot_nGene_percent_mito.png")
+FeatureScatter(object = seurat_10X_raw, 
+               feature1 = "nFeature_RNA", 
+               feature2 = "percent.mito",
+               pt.size = 1, 
+               group.by = "status")
+dev.off()
+
+
+
+
+
+# NORMALISATION, FINDVARIABLEGENES AND SCALING ---------------------------------------------------
+
+# seurat_10X <-
+#   NormalizeData(
+#     object = seurat_10X,
+#     verbose = T
+#   )
+# 
+# seurat_10X <- FindVariableFeatures(
+#   object = seurat_10X
+# )
+# 
+# seurat_10X <- ScaleData(
+#   object = seurat_10X,
+#   verbose = T
+# )
+
+
+# transform, read up on how it works
+seurat_10X <- SCTransform(seurat_10X)
+
+# PCA ANALYSIS ------------------------------------------------------------
+
+seurat_10X <- RunPCA(seurat_10X, features = VariableFeatures(object = seurat_10X))
+
+
+
+# JACKSTRAW ANALYSIS ------------------------------------------------------
+temp_PCs_to_compute <- 50
+
+#seurat_10X <- JackStraw(seurat_10X, num.replicate = 100)
+#seurat_10X <- ScoreJackStraw(seurat_10X, dims = 1:20)
+
+
+
+
+
+
+# DIMENSIONAL REDUCTION TSNE & UMAP  --------------------------------------------------------------
+
+# TSNE
+  
+seurat_10X <- RunTSNE(seurat_10X, features = VariableFeatures(object = seurat_10X))
+
+# UMAP
+seurat_10X <- RunUMAP(seurat_10X, features = VariableFeatures(object = seurat_10X))
+
+
+#plot
+
+for(dr in c("pca", "tsne", "umap")) {
+temp_png_function(paste0("Figures/",dr,".png"))
+temp_dimplot <- DimPlot(
+  object = seurat_10X,
+  label.size = 4,
+  pt.size = 2,
+  reduction = paste0(dr)
+)
+print(temp_dimplot)
+dev.off()
+}
+
+
+
+# save processed R object
+save(seurat_10X, file = paste("Rdata/02", temp_sample_name, temp_tumour_number, "seurat_processed.RData", sep = "_" ))
+
+
+
+

@@ -1,0 +1,26 @@
+{
+    "id": "9B2EF848",
+    "path": "/omics/odcf/analysis/OE0285_projects/bc_microenvironment/IBC_paper/paper_src/240429_6_create_celltype_seurats.R",
+    "project_path": "240429_6_create_celltype_seurats.R",
+    "type": "r_source",
+    "hash": "0",
+    "contents": "",
+    "dirty": true,
+    "created": 1714649853836.0,
+    "source_on_save": false,
+    "relative_order": 3,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "142,40",
+        "scrollLine": "132"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1714643324,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1714650397080,
+    "read_only": false,
+    "read_only_alternatives": []
+}

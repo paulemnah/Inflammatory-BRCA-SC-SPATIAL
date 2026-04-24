@@ -1,0 +1,3 @@
+"0","avgexpr = AverageExpression(myeloid, features = nlrp3_inflammasome_geneset, group.by = ""patient"") %>% .$RNA %>% t()
+"
+"2","Warning: Exponentiation yielded infinite values. `data` may not be log-normed."

@@ -1,0 +1,87 @@
+# Load necessary libraries
+.libPaths("../../data/00_raw/00_Rlibs")
+library(dplyr)
+library(readr)
+library(Seurat)
+
+# Define the specific folders to include
+specific_folders <- c("10x4A", "10x4B", "10X5Bl", "10X5Cl")
+
+# Create the file pattern to match the specific folders
+file_patterns <- paste0("/omics/odcf/analysis/OE0285_projects/bc_microenvironment/data/00_raw/02_demultiplexing/",
+                        specific_folders,
+                        "/outs/multi/multiplexing_analysis/tag_calls_summary.csv")
+
+# Get the list of files matching the patterns
+file_list <- unlist(lapply(file_patterns, Sys.glob))
+
+# Function to extract the sample name from the file path and read the first 5 lines of the CSV
+read_csv_with_sample <- function(file_path) {
+  # Extract the sample name using a regular expression
+  sample_name <- sub(".*/02_demultiplexing/(.*)/outs/multi/multiplexing_analysis/tag_calls_summary.csv", "\\1", file_path)
+  # Read the first 5 lines of the CSV file as characters
+  df <- read_csv(file_path, col_types = cols(.default = col_character()), n_max = 4)
+  # Add the sample name as a new column
+  df <- mutate(df, Sample = sample_name)
+  return(df)
+}
+
+# Read the first 5 lines of all the CSV files into a list of dataframes, including the sample name
+df_list <- lapply(file_list, read_csv_with_sample)
+
+# Combine all dataframes into one, keeping the header only once
+combined_df <- bind_rows(df_list)
+
+# Save the combined dataframe to a new CSV file
+write_csv(combined_df, "../../thesis/cellrangermulti_demux_summary.csv")
+
+
+
+
+# plot
+combined_df$Sample = combined_df$Sample %>% as.factor() %>% 
+  dplyr::recode_factor(`10x4A` = "Batch 3-1",
+                       `10x4B` = "Batch 3-2",
+                       `10X5Bl` = "Batch 4-1",
+                       `10X5Cl` = "Batch 4-2",)
+ggplot(combined_df, aes(x = Sample, y = as.numeric(pct_cells), 
+                        fill = Category)) + 
+  geom_col(position = "dodge2") + 
+  theme_pubclean() + 
+  ylab("Number of tags per cell [%]") + xlab(element_blank()) +
+  theme(legend.title = element_blank())
+
+ggsave("../../thesis/figures/240722_cellranger_demux_efficency.pdf", width = 7.5, height = 4.5, dpi = 600)
+
+
+
+
+
+
+
+# quantify and plot results based on the final object used in the end
+
+load(file = '../data/data_objects/raw/SK_ref_IBC_balanced_annotated.Rdata')
+
+SKref_IBC_balanced@meta.data %>% filter(batch %in% "Batch_4") %>% table(.$CMO_classification, .$SOC_class)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
